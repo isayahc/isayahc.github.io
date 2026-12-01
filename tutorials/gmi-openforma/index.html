@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a SCARA pick-and-place scene · Isayah Culbertson</title>
+<meta name="description" content="Build a tabletop robot scene using OpenCode, GMI Cloud MCP and OpenForma, then inspect its simulated pick-and-place motion.">
+<link rel="stylesheet" href="../../style.css">
+<style>
+main { max-width: 900px; }
+article img { display: block; width: 100%; height: auto; border-radius: 12px; }
+pre { padding: 1rem; overflow-x: auto; background: #191d23; border-radius: 8px; }
+table { display: block; overflow-x: auto; border-collapse: collapse; }
+th, td { text-align: left; padding: .6rem; border-bottom: 1px solid #30363d; }
+blockquote { margin: 1rem 0; padding: 0 1rem; border-left: 3px solid #91a6bc; }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html"><strong>Isayah Culbertson</strong></a><div><a href="../../index.html#projects">Projects</a> · <a href="https://github.com/isayahc">GitHub</a></div></nav>
+<main><article>
+<h1 id="build-a-scara-pick-and-place-scene-with-opencode-and-openforma">Build a SCARA pick-and-place scene with OpenCode and OpenForma</h1>
+<p>In this tutorial, you’ll build a tabletop robot that picks up a cube, carries it to a second pad, and returns home. You’ll use OpenCode to request a concept image through GMI Cloud’s MCP server, then turn that reference into an editable OpenForma scene. The reference guides the layout. The project defines the joints, the gripper, and the surfaces that can support the cube.</p>
+<p><img src="pick-and-place.gif" alt="OpenForma playback of the SCARA arm lifting the cube, carrying it to the target pad, and returning home" /></p>
+<p><em>Recorded OpenForma output. Watch the cube as the jaws open. It stays on the target pad while the arm retracts.</em></p>
+<p>Even with the same prompt, this workflow can produce a different image or arm geometry. You can compare your run with this example by checking who holds the cube during transfer and what supports it after release. The example project includes the playback and runtime records. The reference image and generation job ID are outputs you’ll collect in your own run.</p>
+<h2 id="tools-and-access-youll-need">Tools and access you’ll need</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>What you’ll use it for</th>
+<th>Where to start</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OpenCode</td>
+<td>Run the agent from your project directory. Install OpenCode and connect a model provider so it can accept the scene prompt and call both servers.</td>
+<td><a href="https://opencode.ai/">Get OpenCode</a> · <a href="https://opencode.ai/docs/mcp-servers/">MCP setup</a></td>
+</tr>
+<tr class="even">
+<td>GMI Cloud</td>
+<td>Generate the reference image. Sign in with a GMI account that can submit a generation job.</td>
+<td><a href="https://www.gmicloud.ai/en/mcp">GMI Cloud MCP server</a> · <a href="https://console.gmicloud.ai/">Account console</a></td>
+</tr>
+<tr class="odd">
+<td>OpenForma</td>
+<td>Compile the scene and inspect its motion. Get the URL of a running Forma MCP server from its operator, plus a bearer token if the deployment is protected.</td>
+<td><a href="https://github.com/Mapped-Assembly/OpenForma">OpenForma project</a> · <a href="https://github.com/Mapped-Assembly/OpenForma/blob/main/docs/agent-clients.md">Agent connection guide</a></td>
+</tr>
+</tbody>
+</table>
+<p>The terminal examples use Bash. On Windows, you can run them in a <a href="https://learn.microsoft.com/en-us/windows/wsl/install">WSL terminal</a>.</p>
+<h2 id="connect-opencode-to-a-running-forma-mcp-server">Connect OpenCode to a running Forma MCP server</h2>
+<p>OpenCode can connect from any project directory. Get the full MCP URL and, for a protected deployment, a bearer token from whoever operates the Forma server. The URL ends in <code>/mcp</code> (or <code>/api/mcp</code> on deployments with an API prefix). For a server already running on the same machine in local mode, use <code>http://127.0.0.1:8000/mcp</code>.</p>
+<p>For <strong>OpenCode 2.x</strong> and a protected hosted endpoint, run these commands in Bash from your project directory. Enter the actual deployment URL and token when prompted. OpenCode stores an environment-variable reference in the project config. Launch it from the same shell so it can read the token.</p>
+<pre class="bash"><code>read -rp &#39;Forma MCP URL: &#39; FORMA_MCP_URL
+read -rsp &#39;Forma bearer token: &#39; FORMA_AUTH_TOKEN
+echo
+export FORMA_AUTH_TOKEN
+opencode mcp add forma --url &quot;$FORMA_MCP_URL&quot; --header &#39;Authorization=Bearer {env:FORMA_AUTH_TOKEN}&#39;</code></pre>
+<p>If using a running local-mode backend, register it with this single command instead:</p>
+<pre class="bash"><code>opencode mcp add forma --url http://127.0.0.1:8000/mcp</code></pre>
+<p>For <strong>OpenCode 1.x</strong>, add a remote server named <code>forma</code> under <code>mcp</code> in your project's <code>opencode.json</code>. Use the actual endpoint URL and set <code>"enabled": true</code>. For a protected Forma endpoint, add <code>"headers": {"Authorization": "Bearer {env:FORMA_AUTH_TOKEN}"}</code> to the entry and export the token in the launching shell.</p>
+<h2 id="connect-gmi-cloud-to-opencode">Connect GMI Cloud to OpenCode</h2>
+<p><strong>1. Register the server.</strong> In OpenCode <strong>2.x</strong>, run this command in the project directory where you’ll build the scene.</p>
+<pre class="bash"><code>opencode mcp add gmi --url https://mcp.gmicloud.ai/mcp</code></pre>
+<p>For <strong>OpenCode 1.x</strong>, add the following entry inside the existing <code>mcp</code> object in your project’s <code>opencode.json</code>, alongside <code>forma</code>:</p>
+<pre class="json"><code>&quot;gmi&quot;: {
+  &quot;type&quot;: &quot;remote&quot;,
+  &quot;url&quot;: &quot;https://mcp.gmicloud.ai/mcp&quot;,
+  &quot;enabled&quot;: true
+}</code></pre>
+<p><strong>2. Authorize OpenCode.</strong> Run the command below. In the browser, sign in to your GMI Cloud account and grant generation access for the scene. GMI uses OAuth, so you can complete this step without an API key.</p>
+<pre class="bash"><code>opencode mcp auth gmi</code></pre>
+<p><strong>3. Verify the connection.</strong> Run the following commands from the same directory. Look for <code>gmi</code> marked connected in the server list.</p>
+<pre class="bash"><code>opencode mcp list
+opencode</code></pre>
+<p>In OpenCode, ask: “Use the GMI MCP server to list two available image-generation models and their model IDs.” This tests access to the catalog before you submit a generation job. For the full demo, also check that OpenCode can find the Forma tool <code>forma.compile_project</code>.</p>
+<p><a href="https://www.gmicloud.ai/en/mcp">GMI Cloud MCP setup</a> · <a href="https://opencode.ai/docs/mcp-servers/">OpenCode MCP authentication</a></p>
+<h2 id="optional-installation">Optional installation</h2>
+<p>To use the OpenForma Python CLI locally, install it in an active Python 3.11+ virtual environment:</p>
+<pre class="bash"><code>python -m pip install openforma
+forma-core --help</code></pre>
+<p>To host the MCP backend yourself on WSL2 or Linux, use the project installer with Git, Python 3.11+, Node.js 22+, and npm available. The installer fetches the source, creates a workspace, and launches the backend. Keep its terminal open and connect from a second terminal using the local endpoint above.</p>
+<pre class="bash"><code>curl -fsSL https://raw.githubusercontent.com/Mapped-Assembly/OpenForma/main/scripts/development/install-opencode.sh -o /tmp/install-openforma.sh
+FORMA_OSS_REPO_URL=https://github.com/Mapped-Assembly/OpenForma.git bash /tmp/install-openforma.sh</code></pre>
+<p><a href="https://github.com/Mapped-Assembly/OpenForma/blob/main/docs/agent-clients.md">OpenForma agent connections</a> · <a href="https://github.com/Mapped-Assembly/OpenForma/blob/main/docs/cursor-plugin.md">Protected endpoint authentication</a> · <a href="https://opencode.ai/docs/mcp-servers/">OpenCode MCP configuration</a></p>
+<h2 id="build-and-run-the-scene">Build and run the scene</h2>
+<p>Paste this prompt into OpenCode once both MCP servers are connected.</p>
+<blockquote>
+<p>Use GMI MCP to quote and generate one three-quarter view of a tabletop SCARA robot with two horizontal arm links, a vertical slide, parallel gripper jaws, two square pads, and a cube. Keep both pads and the gripper visible. Save the reference image, model name, prompt, and job ID.</p>
+<p>Use that image as the layout reference for an editable OpenForma project. Give each horizontal link a length of 200 mm. Use a 30 mm cube with an assumed mass of 25 g and two 100 mm square pads. Start with the cube supported by the source pad. Declare the joints, travel limits, gripper anchors, and support surfaces in the project.</p>
+<p>Run pick, carry, place, and return. Close the jaws before lifting, raise the cube 95 mm, carry it to the target, lower it onto the pad, release it, and return home. Drive the arm through its joints. Let the interaction runtime determine the cube pose from its grip or support relationship. Save the editable project, runtime trace, report, and native playback GIF.</p>
+<p>Repeat the run with the lowering endpoint 5 mm above the target. Record the release decision, the final owner of the cube, and the target inventory. Identify which checks the selected adapter actually performed.</p>
+</blockquote>
+<h2 id="read-the-output">Read the output</h2>
+<p>Open the GIF to inspect the motion, then open <code>runtime-report.json</code> to check the handoff. The supplied example completed nine machine actions in 19.52 simulated seconds and recorded 245 feedback frames.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Nominal run</th>
+<th>Release attempted 5 mm high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Place step</td>
+<td>Completed</td>
+<td>Failed at release</td>
+</tr>
+<tr class="even">
+<td>Final cube relationship</td>
+<td>Supported by the target pad</td>
+<td>Held by the gripper</td>
+</tr>
+<tr class="odd">
+<td>Target inventory</td>
+<td>25 g</td>
+<td>0 g</td>
+</tr>
+<tr class="even">
+<td>Return step</td>
+<td>Completed</td>
+<td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>The high-release run shows why the support declaration matters. With a gap under the cube, the runtime rejected the handoff and kept its mass with the gripper. The example used the <code>forma.ideal</code> adapter for kinematic grip and support checks. Grasp force, friction, and motor torque remain unverified.</p>
+</article></main>
+</body></html>
