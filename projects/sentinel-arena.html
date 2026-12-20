@@ -104,10 +104,11 @@ h2{font:normal clamp(52px,min(10vh,14vw),95px)/1 Display;white-space:nowrap}
  #notice{top:23%;font-size:19px}#score{width:79vw}.team label{font-size:9px}.team small{font-size:10px}.team header{margin-bottom:2px}
  #keys{bottom:2vh;font-size:10px;gap:8px}#keys kbd{font-size:9px;padding:2px;margin-right:3px}
 }
+.portfolio-back{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 12px;background:#081324ed;border:1px solid #ffffff50;border-radius:6px;color:white;text-decoration:none;font:600 13px/1.2 system-ui,sans-serif;letter-spacing:0;pointer-events:auto;white-space:nowrap}.portfolio-back:hover,.portfolio-back:focus-visible{border-color:#ffc75a;color:#ffc75a}#overlay .portfolio-back,#card .portfolio-back{margin-top:10px}@media(max-width:1100px){#brand span{display:none}}
 </style>
 <body><canvas id="view"></canvas><div id="shade"></div><div id="flash"></div>
 <main id="home">
-<div id="brand"><i></i> SKYPORT 09</div>
+<div id="brand"><a class="portfolio-back" href="../index.html#games">← Back to games</a><span><i></i> SKYPORT 09</span></div>
 <div id="tools"><button id="audio" aria-label="Toggle sound"></button><button id="full" aria-label="Fullscreen"></button></div>
 <div id="logo"><h1>SENTINEL</h1><div>ARENA</div></div>
 <div id="choices">
@@ -125,7 +126,7 @@ h2{font:normal clamp(52px,min(10vh,14vw),95px)/1 Display;white-space:nowrap}
 <div id="actions"><button data-k="1">Slash</button><button data-k="2">Break</button><button data-k="3">Burst</button><button data-k="4">Dash</button><button data-k="5">Guard</button></div></div>
 </div>
 <div id="battleTools" hidden><button class="icon" id="pause" aria-label="Pause"></button><button class="icon" id="expand" aria-label="Fullscreen"></button></div>
-<main id="overlay" hidden><section class="dialog"><div class="micro" id="scoreline"></div><h2 id="result"></h2><p id="summary"></p><button id="resume" class="primary"></button><button id="instructionsbtn" class="secondary">Controls</button><button id="exit" class="secondary">Main menu</button></section></main>
+<main id="overlay" hidden><section class="dialog"><div class="micro" id="scoreline"></div><h2 id="result"></h2><p id="summary"></p><button id="resume" class="primary"></button><button id="instructionsbtn" class="secondary">Controls</button><button id="exit" class="secondary">Main menu</button><a class="portfolio-back" href="../index.html#games">← Back to games</a></section></main>
 <main id="instructions" hidden><section class="manual"><button id="close" class="icon" aria-label="Close"></button><h2>CONTROLS</h2>
 <p>You're <b style="color:var(--ice)">Azure</b>. Win two rounds against <b style="color:var(--red)">Ember</b>. Knock out your rival or lead on health at 60 seconds.</p>
 <div><span>A / D</span><strong>Back away / close the gap</strong></div>
