@@ -41,7 +41,6 @@
   const rubber = material(0x080e16, .18, .41);
   const deck = material(0x17212d, .57, .56);
   const led = new T.MeshBasicMaterial({color: 0x64e9ff});
-  const amber = new T.MeshBasicMaterial({color: 0xff892e});
   function attach(parent, obj, x, y, z) {
     parent.add(obj);
     obj.position.set(x, y, z);
@@ -199,18 +198,71 @@
   drum(wrist,chrome,.19,.19,0,-.544,0);
   ring(wrist,rubber,.19,.018,-.53);
   drum(wrist,graphite,.256,.119,0,-.674,0);
+  // The wrist turns on the flange. The rails and both shoes turn with the tool.
   const tool = group(wrist);
-  box(tool,graphite,1.17,.22,.34,0,-.817,0,.04);
-  box(tool,steel,1.04,.055,.29,0,-.949,0);
-  box(tool,led,.14,.023,.015,0,-.81,.174,0);
-  const jaws = [-1,1].map(sign => {
-    const jaw = group(tool);
-    box(jaw,graphite,.21,.15,.29,0,-1.016,0);
-    box(jaw,steel,.086,.37,.17,0,-1.226,0,.013);
-    box(jaw,rubber,.034,.16,.18,-sign*.056,-1.309,0,.006);
-    return jaw;
+  drum(tool,steel,.254,.044,0,-.738,0);
+  box(tool,graphite,1.38,.176,.39,0,-.83,0,.034);
+  box(tool,graphite,.58,.082,.465,0,-.764,0,.026);
+  const railHalf = .66, shoeHalf = .106, closed = .405, stroke = .14;
+  const collarRadius = .49;
+  const guide = material(0x687888,.73,.27);
+
+  function screw(parent,x,y,z) {
+    const side=Math.sign(z);
+    drum(parent,chrome,.021,.013,x,y,z).rotation.x=PI/2;
+    drum(parent,rubber,.011,.004,x,y,z+side*.007,.011,6).rotation.x=PI/2;
+  }
+  for (const side of [-1,1]) {
+    // Front and back guide lips capture the travelling carriage.
+    box(tool,steel,railHalf*2,.052,.064,0,-.929,side*.104,.005);
+    box(tool,rubber,1.22,.060,.014,0,-.841,side*.194,.005);
+    box(tool,guide,1.09,.026,.012,0,-.841,side*.202,.004);
+    box(tool,graphite,.29,.098,.033,0,-.838,side*.213,.008);
+    box(tool,led,.107,.016,.008,0,-.838,side*.231,.003);
+    box(tool,guide,.047,.168,.369,side*.682,-.831,0,.011);
+    for (const end of [-1,1]) screw(tool,end*.641,-.827,side*.196);
+  }
+  box(tool,rubber,1.32,.037,.153,0,-.928,0,.004);
+
+  // Single-piece dogleg fingers connect the inboard shoe to the outboard pad.
+  // Coordinates below are relative to the centre of the right shoe.
+  const finger = new T.Shape();
+  finger.moveTo(-.096,-1.002);
+  finger.lineTo(.148,-1.002);
+  finger.quadraticCurveTo(.221,-1.002,.221,-1.077);
+  finger.lineTo(.221,-1.225);
+  finger.lineTo(.19,-1.386);
+  finger.lineTo(.115,-1.386);
+  finger.lineTo(.115,-1.15);
+  finger.quadraticCurveTo(.115,-1.104,.069,-1.104);
+  finger.lineTo(-.096,-1.104);
+  finger.closePath();
+  const fingerGeo = new T.ExtrudeGeometry(finger,{
+    depth:.161, bevelSize:.008, bevelThickness:.008, bevelSegments:3
   });
 
+  // Concave replaceable pads match the lower cylindrical land under the teeth.
+  const pad = new T.Shape();
+  const arc = .2;
+  pad.absarc(-closed,0,collarRadius,-arc,arc,false);
+  pad.lineTo(.128,.098);
+  pad.lineTo(.128,-.098);
+  pad.closePath();
+  const padGeo = new T.ExtrudeGeometry(pad,{depth:.106,bevelEnabled:false,curveSegments:24});
+  const jaws = [-1,1].map(sign => {
+    const jaw = group(tool);
+    if (sign<0) jaw.rotation.y=PI;
+    box(jaw,graphite,shoeHalf*2,.063,.32,0,-.982,0,.008);
+    for (const side of [-1,1]) {
+      box(jaw,guide,shoeHalf*2,.064,.031,0,-.939,side*.151,.004);
+      box(jaw,orange,.085,.018,.007,0,-.98,side*.16,.003);
+      for (const x of [-.05,.054]) screw(jaw,x,-1.052,side*.09);
+    }
+    mesh(jaw,fingerGeo,steel,0,0,-.0805);
+    mesh(jaw,padGeo,rubber,0,-1.294,0).rotation.x=PI/2;
+    box(jaw,graphite,.068,.109,.188,.155,-1.347,0,.009);
+    return jaw;
+  });
   const gear = group(scene);
   function gearLayer(radius, y, depth, mat, teeth=false) {
     const profile = new T.Shape();
@@ -238,10 +290,9 @@
       bevelThickness:.006,bevelSize:.006,bevelSegments:2});
     mesh(gear,geo,mat,0,y+.006,0).rotation.x=-PI/2;
   }
-  gearLayer(.484,-.16,.14,steel);
+  gearLayer(collarRadius-.006,-.16,.14,steel);
   gearLayer(.46,-.02,.18,steel,true);
   gearLayer(.21,.16,.047,chrome);
-  ring(gear,amber,.49,.004,-.09);
 
   // Smooth rest-to-rest transitions. The other half-cycle exchanges the fixtures.
   function smooth(t) {
@@ -263,7 +314,7 @@
     gear.position.set(x,t>=2.55 && t<=8.8 ? height : .32,z);
     movingShadow.position.set(x,.164,z);
     movingShadow.material.opacity=Math.max(0,1-(gear.position.y-.32)*2);
-    jaws.forEach((jaw,i) => { jaw.position.x = (2*i-1)*(.563+.14*(1-grip)); });
+    jaws.forEach((jaw,i) => { jaw.position.x = (2*i-1)*(closed+stroke*(1-grip)); });
 
     // Solve the shoulder-elbow triangle in the turret's vertical plane.
     const dx = base.position.x-x;
@@ -288,16 +339,22 @@
   const time = cell.querySelector('#time');
   const expand = cell.querySelector('#expand');
   let yaw=-.18, pitch=.27, zoom=1, view=0;
+  const target = new T.Vector3();
   function frameCamera() {
     const aspect=camera.aspect;
-    const distance=Math.max(8.85,12.4/aspect)*zoom;
-    camera.position.set(distance*sin(yaw)*cos(pitch),distance*sin(pitch)+1.58,distance*cos(yaw)*cos(pitch));
-    camera.lookAt(0,1.58,0);
+    const detail = view===1;
+    const distance=(detail ? Math.max(3.27,3.65/aspect) : Math.max(8.85,12.4/aspect))*zoom;
+    if (detail) {
+      tool.getWorldPosition(target);
+      target.y-=.91;
+    } else target.set(0,1.58,0);
+    camera.position.set(distance*sin(yaw)*cos(pitch),distance*sin(pitch),distance*cos(yaw)*cos(pitch)).add(target);
+    camera.lookAt(target);
   }
   let seconds=.15;
   function draw() {
-    frameCamera();
     pose(seconds);
+    frameCamera();
     renderer.render(scene,camera);
   }
   function resize() {
@@ -342,8 +399,9 @@
     draw();
   };
   cell.querySelector('#view').onclick=() => {
-    view=(view+1)%3;
-    [yaw,pitch,zoom]=[[-.18,.27,1],[-.78,.52,1.08],[0,1.45,1.16]][view];
+    view=(view+1)%4;
+    cell.querySelector('#view').textContent=['Grip','Side','Top','Reset'][view];
+    [yaw,pitch,zoom]=[[-.18,.27,1],[-.36,.12,1],[-.78,.52,1.08],[0,1.45,1.16]][view];
     draw();
   };
   function toggleSize() {
