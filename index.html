@@ -1,23 +1,219 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engineering portfolio — Isayah Culbertson</title><link rel="stylesheet" href="style.css"></head><body><nav><a href="index.html"><strong>Isayah Culbertson</strong></a><div><a href="index.html#projects">Simulator</a> · <a href="#games">Games</a> · <a href="#demos">Demos</a> · <a href="#tutorials">Tutorials</a> · <a href="https://github.com/isayahc">GitHub</a></div></nav><main><section class="hero"><small>Engineering · Open source · Physical systems</small><h1>Designing and verifying the physical world.</h1><p>Building reusable infrastructure across mechanical design, robotics, manufacturing and spatial simulation.</p><a href="https://github.com/Mapped-Assembly">Explore Mapped Assembly ↗</a></section><h2 id="projects">Interactive simulation</h2>
-<div class="grid">
-<article class="project"><a href="projects/north-pole.html"><img src="projects/polar-crew.png" alt="Santa and the elves in the North Pole simulator" loading="lazy"></a><div class="info"><small>Interactive simulation · FormaRust + MuJoCo</small><h3><a href="projects/north-pole.html">North Pole simulator</a></h3><p>Follow a shipment from the docks to Santa’s sleigh. Tap an elf to see what they’re doing, or head to the workshop to watch each toy part get weighed and assembled.</p><a href="projects/north-pole.html">Launch simulator →</a> · <a href="projects/north-pole-notices.txt">Credits</a></div></article>
-</div>
-<h2 id="games">Games</h2>
-<div class="grid">
-<article class="project"><a href="projects/corebreak.html"><img src="projects/corebreak.webp" alt="COREBREAK on the Red Basin battlefield" loading="lazy"></a><div class="info"><small>Real-time strategy · AI agents</small><h3><a href="projects/corebreak.html">COREBREAK</a></h3><p>Pilot a mech, send miners for scrap and build an army to breach the enemy core. Watch the AI replays to see how a false alarm changed a match.</p><div class="game-links"><a href="projects/corebreak.html">Play COREBREAK →</a><a href="projects/corebreak-review.html">Review AI matches</a></div></div></article>
-<article class="project"><a href="projects/sentinel-arena.html"><img src="projects/sentinel-arena.webp" alt="Azure and Ember face off with glowing blades at sunset" loading="lazy"></a><div class="info"><small>3D combat · WebAssembly</small><h3><a href="projects/sentinel-arena.html">Sentinel Arena</a></h3><p>Fight a best-of-three duel on a rooftop at sunset. Time a parry, break your rival’s guard or let two AI fighters take the controls.</p><div class="game-links"><a href="projects/sentinel-arena.html">Play Sentinel Arena →</a></div></div></article>
-<article class="project" id="sentinel-rift"><a href="projects/sentinel-rift.html"><img src="projects/sentinel-rift.webp" alt="Azure and Ember Sentinels fighting in the middle lane" loading="lazy"></a><div class="info"><small>3v3 MOBA · Rust + WebAssembly</small><h3><a href="projects/sentinel-rift.html">Sentinel Rift</a></h3><p>Lead two AI allies down one of three lanes, break a tower and destroy the enemy core. Watch the bots play or take over mid-match. A live FPS counter shows how smoothly the battle runs on your device.</p><div class="game-links"><a href="projects/sentinel-rift.html">Play Sentinel Rift →</a></div></div></article>
-<article class="project" id="yeshi"><a href="projects/yeshi.html"><img src="projects/yeshi.webp" alt="Lanterns lighting the market stalls in Yèshì" loading="lazy"></a><div class="info"><small>3D exploration · Mandarin</small><h3><a href="projects/yeshi.html">Yèshì 夜市 — Night Market Mandarin</a></h3><p>Serve six orders at a night market. Listen to each syllable, match its tone and meaning, then head to the supermarket to build your Mandarin phrasebook.</p><div class="game-links"><a href="projects/yeshi.html">Play Yèshì →</a></div></div></article>
-</div>
-<h2 id="demos">Prerendered demos</h2>
-<div class="grid">
-<article class="project"><a href="projects/smart-textile.html"><img src="smart-textile-v3-interaction.gif" alt="Smart textile wearable animation" loading="lazy"></a><div class="info"><small>Human-machine interaction</small><h3><a href="projects/smart-textile.html">Smart textile wearable</a></h3><p>Many physical products require a human to operate them. I wanted to test whether our engineering system could represent a wearer and a wearable as one interacting physical system, without inventing a separate textile-specific IR.</p><a href="projects/smart-textile.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/dual-arm.html"><img src="two-arm-shirt.gif" alt="Dual-arm robotics animation" loading="lazy"></a><div class="info"><small>Robotic manipulation</small><h3><a href="projects/dual-arm.html">Dual-arm robotics</a></h3><p>I wanted to see whether two robot arms could coordinate a textile-handling task, extending beyond single-arm pick-and-place demonstrations.</p><a href="projects/dual-arm.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/pallet-unloading.html"><img src="two-pallets-unloading.gif" alt="Pallet unloading system animation" loading="lazy"></a><div class="info"><small>Industrial logistics</small><h3><a href="projects/pallet-unloading.html">Pallet unloading system</a></h3><p>I wanted to explore a material-handling machine that could move two pallets to or from a truck, with a 500 kg payload design target.</p><a href="projects/pallet-unloading.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/rice-workcell.html"><img src="rice-workcell.gif" alt="Rice manufacturing workcell animation" loading="lazy"></a><div class="info"><small>Process engineering</small><h3><a href="projects/rice-workcell.html">Rice manufacturing workcell</a></h3><p>I wanted to test whether the same infrastructure could represent a familiar physical process without depending on a robot-specific controller.</p><a href="projects/rice-workcell.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/chemical-workcell.html"><img src="chemical-workcell-moving.gif" alt="Chemical process workcell animation" loading="lazy"></a><div class="info"><small>Physical process verification</small><h3><a href="projects/chemical-workcell.html">Chemical process workcell</a></h3><p>I wanted to prove that physical process modeling and verification could be independent of robotics, with operations that could be performed by humans, virtual models or machines.</p><a href="projects/chemical-workcell.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/residential-kitchen.html"><img src="kitchen-v3-orbit.gif" alt="Residential kitchen reconstruction animation" loading="lazy"></a><div class="info"><small>Spatial engineering</small><h3><a href="projects/residential-kitchen.html">Residential kitchen reconstruction</a></h3><p>I wanted to benchmark general-purpose spatial engineering infrastructure against specialized interior-design software using reference images of a residential kitchen.</p><a href="projects/residential-kitchen.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/humanoid-kitchen.html"><img src="g1-kitchen-walking.gif" alt="Humanoid kitchen benchmark animation" loading="lazy"></a><div class="info"><small>Physical AI</small><h3><a href="projects/humanoid-kitchen.html">Humanoid kitchen benchmark</a></h3><p>I wanted to evaluate whether an arbitrary humanoid could operate within the reconstructed kitchen, rather than limiting the runtime to the SO-101 arm. The intended task was retrieving, washing and serving lettuce.</p><a href="projects/humanoid-kitchen.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/mechanical-assembly.html"><img src="spinner-verification-preview.gif" alt="Mechanical assembly verification animation" loading="lazy"></a><div class="info"><small>Computational geometry</small><h3><a href="projects/mechanical-assembly.html">Mechanical assembly verification</a></h3><p>I wanted to move beyond assembled and exploded CAD views to determining whether components could actually be inserted in the intended order and satisfy geometric constraints.</p><a href="projects/mechanical-assembly.html">Read engineering case study →</a></div></article>
-</div>
-<section id="tutorials"><h2>Tutorials</h2><p><a href="tutorials/gmi-openforma/">Build a SCARA pick-and-place scene with OpenCode and OpenForma</a></p></section><footer>Portfolio preview · Simulation and visualization are not evidence of physical deployment.</footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapped Assembly — Open-source engineering suite by Isayah Culbertson</title>
+  <meta name="description" content="Explore Isayah Culbertson’s work on Mapped Assembly. Model machines, simulate manufacturing processes and see agents act in interactive worlds.">
+  <link rel="stylesheet" href="home.css">
+  <script defer src="home.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#main">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="#fa671d" aria-hidden="true">
+          <path d="M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z"/>
+        </svg>
+        Mapped Assembly
+      </a>
+      <button id="menu" aria-expanded="false" aria-controls="links" hidden>Menu</button>
+      <nav id="links" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#projects">Showcase</a>
+        <a href="#tutorials">Learn</a>
+        <a href="#development">Development</a>
+        <a href="#about">About</a>
+      </nav>
+      <a class="source" href="https://github.com/Mapped-Assembly">GitHub ↗︎</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-label="Overview">
+      <img class="art" src="images/robot.webp" alt="Concept illustration of an industrial robot arm" fetchpriority="high">
+      <div class="wrap">
+        <div class="eyebrow">Open source engineering suite</div>
+        <h1>Mapped<br>Assembly<span>.</span></h1>
+        <p>Design machines, simulate physical processes and test intelligent agents in interactive worlds.</p>
+        <div class="actions">
+          <a class="button" href="#projects">Explore showcase →</a>
+          <a class="button secondary" href="projects/north-pole.html">Run simulator →</a>
+        </div>
+      </div>
+    </section>
+    <section id="features" aria-label="Features">
+      <div class="wrap trio">
+        <a href="#design">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 2 16 9v18l-16 9-16-9V11zM4 11l16 9 16-9M20 20v18M12 6.5l16 9v9"/></svg>
+          <div><h2>Design</h2><p>From individual components to complete assemblies and spaces.</p></div>
+        </a>
+        <a href="#simulation">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-45 20 20)"/><ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="2"/></svg>
+          <div><h2>Simulate</h2><p>Follow materials through workcells, warehouses and supply chains.</p></div>
+        </a>
+        <a href="#agents">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 7-12 9v10l12 7 12-7V16zM8 16l12 7 12-7M20 23v10"/><circle cx="20" cy="6" r="4"/><circle cx="8" cy="26" r="4"/><circle cx="32" cy="26" r="4"/></svg>
+          <div><h2>Test agents</h2><p>Observe robots and AI players as they coordinate, compete and adapt.</p></div>
+        </a>
+      </div>
+    </section>
+    <section class="wrap block" id="projects">
+      <div class="eyebrow">Made with Mapped Assembly</div>
+      <h2>Showcase</h2>
+      <span id="design"></span><span id="agents"></span><span id="simulation"></span>
+      <span id="games"></span><span id="demos"></span>
+      <nav class="filters" aria-label="Filter showcase" hidden>
+        <a href="#projects">All</a>
+        <a href="#design">Design</a>
+        <a href="#simulation">Simulation</a>
+        <a href="#agents">Agents</a>
+        <a href="#games">Games</a>
+        <a href="#demos">Recorded demos</a>
+      </nav>
+      <div class="grid">
+        <article data-tags="simulation">
+          <a href="projects/north-pole.html">
+            <img loading="lazy" src="projects/polar-crew.png" alt="">
+            <small>Interactive simulator</small>
+            <h3>North Pole simulator</h3>
+          </a>
+          <p>Track cargo from the docks to Santa’s sleigh and inspect the elves at work.</p><a class="extra" href="projects/north-pole-notices.txt">Credits</a>
+        </article>
+        <article data-tags="agents simulation demos">
+          <a href="projects/dual-arm.html">
+            <img loading="lazy" src="images/two-arm-shirt.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Dual-arm robotics</h3>
+          </a>
+          <p>Watch two robot arms coordinate their movements to handle a shirt.</p>
+        </article>
+        <article data-tags="design demos">
+          <a href="projects/mechanical-assembly.html">
+            <img loading="lazy" src="images/spinner-verification-preview.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Mechanical assembly verification</h3>
+          </a>
+          <p>Inspect the insertion order of the bearings in a fidget spinner.</p>
+        </article>
+        <article data-tags="simulation demos">
+          <a href="projects/pallet-unloading.html">
+            <img loading="lazy" src="images/two-pallets-unloading.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Pallet unloading system</h3>
+          </a>
+          <p>Follow a truck unloading sequence designed around a 500 kg payload target.</p>
+        </article>
+        <article data-tags="design demos">
+          <a href="projects/residential-kitchen.html">
+            <img loading="lazy" src="images/kitchen-v3-orbit.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Residential kitchen reconstruction</h3>
+          </a>
+          <p>Inspect a kitchen reconstructed from reference photos.</p>
+        </article>
+        <article data-tags="games agents">
+          <a href="projects/corebreak.html">
+            <img loading="lazy" src="projects/corebreak.webp" alt="">
+            <small>Playable game</small>
+            <h3>COREBREAK</h3>
+          </a>
+          <p>Command a mining crew and defend your core, then review AI matches.</p><a class="extra" href="projects/corebreak-review.html">AI replays</a>
+        </article>
+        <article data-tags="design demos">
+          <a href="projects/smart-textile.html">
+            <img loading="lazy" src="images/smart-textile-v3-interaction.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Smart textile wearable</h3>
+          </a>
+          <p>See how a garment and its wearer interact in a shared model.</p>
+        </article>
+        <article data-tags="simulation demos">
+          <a href="projects/rice-workcell.html">
+            <img loading="lazy" src="images/rice-workcell.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Rice manufacturing workcell</h3>
+          </a>
+          <p>Trace the steps of rice preparation through a simulated workcell.</p>
+        </article>
+        <article data-tags="agents simulation demos">
+          <a href="projects/humanoid-kitchen.html">
+            <img loading="lazy" src="images/g1-kitchen-walking.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Humanoid kitchen benchmark</h3>
+          </a>
+          <p>Explore how a humanoid fits and moves in a reconstructed kitchen.</p>
+        </article>
+        <article data-tags="simulation demos">
+          <a href="projects/chemical-workcell.html">
+            <img loading="lazy" src="images/chemical-workcell-moving.webp" alt="">
+            <small>Recorded demo</small>
+            <h3>Chemical process workcell</h3>
+          </a>
+          <p>Follow changes in mass and inventory as a workcell mixes materials.</p>
+        </article>
+        <article data-tags="games agents">
+          <a href="projects/sentinel-arena.html">
+            <img loading="lazy" src="projects/sentinel-arena.webp" alt="">
+            <small>Playable game</small>
+            <h3>Sentinel Arena</h3>
+          </a>
+          <p>Time your parries in a rooftop duel or watch two AI fighters face off.</p>
+        </article>
+        <article data-tags="games agents">
+          <a href="projects/sentinel-rift.html">
+            <img loading="lazy" src="projects/sentinel-rift.webp" alt="">
+            <small>Playable game</small>
+            <h3>Sentinel Rift</h3>
+          </a>
+          <p>Join two AI allies in a three-lane battle or take over midway through.</p>
+        </article>
+        <article data-tags="games">
+          <a href="projects/yeshi.html">
+            <img loading="lazy" src="projects/yeshi.webp" alt="">
+            <small>Playable game</small>
+            <h3>Yèshì 夜市 — Night Market Mandarin</h3>
+          </a>
+          <p>Practice Mandarin tones as you serve six orders at a night market.</p>
+        </article>
+      </div>
+      <p class="note">These examples show simulations and visualizations. Each engineering study describes its evidence and limitations.</p>
+    </section>
+    <section id="tutorials">
+      <div class="wrap block">
+        <div class="eyebrow">Learn · Tutorial</div>
+        <h2>Build a pick-and-place robot scene</h2>
+        <p>Set up OpenForma with OpenCode and GMI Cloud, then inspect a tabletop SCARA robot as it moves a part.</p>
+        <a class="button" href="tutorials/gmi-openforma/">Start tutorial →</a>
+      </div>
+    </section>
+    <section class="wrap block" id="development">
+      <div class="eyebrow">Development</div>
+      <h2>Explore the source</h2>
+      <div class="trio">
+        <a href="https://github.com/Mapped-Assembly/FormaRust">
+          <h3>FormaRust ↗︎</h3><p>Geometry, physics and simulation in Rust.</p>
+        </a>
+        <a href="https://github.com/Mapped-Assembly/OpenForma">
+          <h3>OpenForma ↗︎</h3><p>Models for parts, machines and processes.</p>
+        </a>
+        <a href="https://github.com/Mapped-Assembly/OpenIndustries">
+          <h3>OpenIndustries ↗︎</h3><p>Browser visualization of simulated worlds.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer id="about">
+    <div class="wrap block">
+      <div class="eyebrow">About the engineer</div>
+      <h2>Isayah Culbertson</h2>
+      <p>I’m a software engineer in Brooklyn, New York. I build open-source tools for mechanical design, manufacturing and embodied AI.</p>
+      <div class="actions">
+        <a href="https://github.com/isayahc">GitHub ↗︎</a>
+        <a href="https://www.linkedin.com/in/isayahc/">LinkedIn ↗︎</a>
+        <a href="mailto:isayahculbertson@gmail.com">Email me ↗︎</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

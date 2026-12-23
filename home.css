@@ -1,0 +1,101 @@
+* { box-sizing: border-box }
+:root { --orange: #ff762e; --ink: #11161c; --muted: #53606c }
+body { margin: 0; font: 16px/1.55 Arial, sans-serif; color: var(--ink) }
+a { color: inherit; text-decoration: none }
+a:hover, button:hover { color: #c74800 }
+:focus-visible { outline: 3px solid #258af6; outline-offset: 4px }
+.skip { position: absolute; top: -100px; background: white; padding: 10px; z-index: 2 }
+.skip:focus { top: 0 }
+.wrap { width: min(88%, 1240px); margin: auto }
+.bar, .brand, nav, .actions, .button, .eyebrow { display: flex; align-items: center }
+.bar { justify-content: space-between; min-height: 76px; gap: 20px; font-size: 15px; font-weight: 600 }
+.brand { gap: 10px; font-size: 22px; letter-spacing: -.05em }
+nav { gap: clamp(16px, 2.5vw, 40px) }
+.source, button { padding: 8px 19px; border-radius: 6px; color: white; background: var(--ink); border: none; font: inherit; cursor: pointer }
+.source:hover, button:hover { background: #34404d; color: white }
+.hero, #tutorials, footer { background: #080f15; color: white }
+.hero { position: relative; isolation: isolate; overflow: hidden }
+.art { position: absolute; inset: 0 0 0 auto; width: 61%; height: 100%; object-fit: cover; object-position: center; z-index: -1; mask-image: linear-gradient(90deg, transparent, black 19%) }
+.hero .wrap { padding: clamp(62px, 6.2vw, 110px) 0 }
+.eyebrow, small { color: #b33d00; font: bold 12px/1.4 monospace; text-transform: uppercase; letter-spacing: .1em }
+.eyebrow { gap: 12px }
+.eyebrow::before { content: ""; width: 30px; height: 2px; background: var(--orange) }
+.hero .eyebrow, #tutorials .eyebrow, footer .eyebrow, h1 span { color: var(--orange) }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(66px, 7.6vw, 118px); line-height: .94; letter-spacing: -.065em; margin: 25px 0 }
+p { color: var(--muted) }
+.hero p, #tutorials p, footer p { color: #cad1d9; font-size: clamp(18px, 1.5vw, 22px); max-width: 56ch }
+.hero p { max-width: min(38vw, 39ch) }
+.actions { gap: 14px; flex-wrap: wrap; margin-top: 34px }
+.button { display: inline-flex; justify-content: center; gap: 16px; padding: 0 22px; height: 52px; font-weight: bold; background: var(--orange); color: #120c06; border-radius: 6px }
+.button:hover { background: #ff985e; color: black }
+.secondary { background: #121b23d9; border: 1px solid #808991; color: white }
+.secondary:hover { background: white }
+#features { background: #141b23; color: white; border-top: 1px solid #2b343e }
+.trio, .grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) }
+.trio { padding: 40px 0 }
+.trio a { padding: 0 3vw }
+.trio a:first-child { padding-left: 0 }
+.trio a:last-child { padding-right: 0 }
+.trio a + a { border-left: 1px solid #818c974a }
+#features a { display: flex; gap: 18px }
+#features svg { flex: none; width: 40px; height: 40px; stroke: var(--orange); fill: #141b23; stroke-width: 1.7; stroke-linejoin: round }
+#features p { color: #b6c1cc }
+#features a:hover, footer a:hover { color: var(--orange) }
+.trio h2, h3 { font-size: 23px; letter-spacing: -.035em; line-height: 1.18 }
+.trio p, article p { margin-top: 8px }
+.block { padding: 78px 0 }
+.block h2 { font-size: clamp(36px, 4vw, 60px); line-height: 1.07; letter-spacing: -.05em; margin: 14px 0 24px }
+#projects { position: relative }
+#projects > span { position: absolute; top: 0 }
+.filters { gap: 6px; flex-wrap: wrap; margin-bottom: 32px }
+.filters a { font-size: 15px; font-weight: bold; padding: 8px 16px; border-radius: 30px; background: #eff2f5 }
+.filters [aria-current] { color: white; background: var(--ink) }
+.grid { gap: 44px 24px }
+article img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: contain; background: #151b23; border-radius: 9px; margin-bottom: 16px }
+article a:hover img { filter: brightness(1.12) }
+article h3 { margin-top: 5px }
+.extra { display: inline-block; margin-top: 8px; text-decoration: underline }
+.note { margin-top: 40px; font-size: 14px }
+#tutorials { background: #192430 }
+#tutorials .button { margin-top: 28px }
+footer .actions { gap: 26px; font-weight: bold }
+#menu { display: none }
+[hidden] { display: none }
+@media (min-width: 1650px) {
+  .art { width: 56%; object-fit: contain; mask-image: linear-gradient(90deg, transparent, black 18% 85%, transparent) }
+}
+@media (max-width: 1100px) {
+  .wrap { width: 92% }
+  .button { font-size: 14px; padding: 0 14px; gap: 8px }
+  .art { width: 58%; object-position: 43% }
+  #features a { flex-direction: column }
+}
+@media (max-width: 920px) {
+  .bar { flex-wrap: wrap; padding: 14px 0; gap: 12px; min-height: 0 }
+  #menu:not([hidden]) { display: block; margin-left: auto }
+  #links { order: 4; width: 100%; flex-wrap: wrap }
+  #menu:not([hidden]) + #links:not(.open) { display: none }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .hero .actions { flex-direction: column; align-items: flex-start }
+  .art { object-fit: contain; mask-image: linear-gradient(0deg, transparent, black 26% 74%, transparent), linear-gradient(90deg,transparent,black 15%); mask-composite: intersect }
+}
+@media (max-width: 700px) {
+  .wrap { width: 89% }
+  .brand { font-size: 19px; gap: 6px }
+  .brand svg { width: 32px }
+  .source { display: none }
+  .hero .wrap { padding: 44px 0 69vw }
+  .art { inset: auto 0 0; width: 100%; height: 65vw; object-fit: cover; mask-image: linear-gradient(0deg,black 85%,transparent) }
+  .hero p { max-width: 40ch }
+  .hero .actions { flex-direction: row; gap: 8px; margin-top: 24px }
+  .button { padding: 0 10px; height: 46px; font-size: 13px }
+  h1 { font-size: 16vw; margin: 18px 0 }
+  .trio, .grid { grid-template-columns: 1fr }
+  .trio { gap: 24px; padding: 30px 0 }
+  #features a { flex-direction: row }
+  .trio a, .trio a + a { border: 0; padding: 0 }
+  .block { padding: 50px 0 }
+  .eyebrow { font-size: 11px }
+  .filters a { padding: 7px 12px }
+}
