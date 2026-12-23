@@ -1,0 +1,385 @@
+// A kinematic WebGL illustration. The gear follows a prescribed grasp and release.
+(() => {
+  const T = window.Cell3D;
+  const cell = document.querySelector('.cell');
+  const canvas = cell.querySelector('canvas');
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+  if (!context || !T) return;
+
+  const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(32, 1, .1, 60);
+  const env = new T.RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(env, .025).texture;
+  scene.environmentIntensity = .52;
+  env.dispose();
+  pmrem.dispose();
+  scene.fog = new T.FogExp2(0x0c1722, .012);
+  const key = new T.DirectionalLight(0xfff3dc, 3);
+  key.position.set(-3, 7, 4);
+  key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: .1, far: 18 });
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.normalBias = .007;
+  const rim = new T.DirectionalLight(0xbadfff, 2.2);
+  rim.position.set(5, 2, -3);
+  scene.add(key, rim, new T.HemisphereLight(0xc9e7ff, 0x524336, .55));
+
+  const { sin, cos, PI } = Math;
+  const tau = 2 * PI;
+  const material = (color, metalness, roughness) => new T.MeshStandardMaterial({ color, metalness, roughness });
+  const orange = material(0xff5100, .39, .24);
+  const recess = material(0xb63402, .45, .32);
+  const steel = material(0x94a2ae, .89, .28);
+  const chrome = material(0xdde3ed, .96, .14);
+  const graphite = material(0x27333e, .8, .32);
+  const rubber = material(0x080e16, .18, .41);
+  const deck = material(0x17212d, .57, .56);
+  const led = new T.MeshBasicMaterial({color: 0x64e9ff});
+  const amber = new T.MeshBasicMaterial({color: 0xff892e});
+  function attach(parent, obj, x, y, z) {
+    parent.add(obj);
+    obj.position.set(x, y, z);
+    return obj;
+  }
+  function group(parent, x=0, y=0, z=0) {
+    return attach(parent, new T.Group(), x, y, z);
+  }
+  function mesh(parent, geo, mat, x, y, z) {
+    const obj = attach(parent, new T.Mesh(geo, mat), x, y, z);
+    obj.castShadow = obj.receiveShadow = true;
+    return obj;
+  }
+  function box(parent, mat, w, h, d, x, y, z, r=.025) {
+    const geo = r ? new T.RoundedBoxGeometry(w,h,d,2,r) : new T.BoxGeometry(w,h,d);
+    return mesh(parent, geo, mat, x,y,z);
+  }
+  function drum(parent, mat, r, h, x,y,z, bottom=r, sides=64) {
+    return mesh(parent, new T.CylinderGeometry(r,bottom,h,sides), mat, x,y,z);
+  }
+  function ring(parent, mat, radius, width, y) {
+    const obj = mesh(parent,new T.TorusGeometry(radius,width,8,72),mat,0,y,0);
+    obj.rotation.x = PI/2;
+    return obj;
+  }
+  function bolts(parent, radius, y, size, count=8) {
+    const heads = new T.InstancedMesh(new T.CylinderGeometry(size,size,size*.8,6),steel,count);
+    const sockets = new T.InstancedMesh(new T.CylinderGeometry(size*.52,size*.52,size*.2,6),rubber,count);
+    const pose = new T.Object3D();
+    for (let i=0; i<count; i++) {
+      const angle = tau*i/count;
+      pose.position.set(radius*cos(angle),y,radius*sin(angle));
+      pose.rotation.y = -angle;
+      pose.updateMatrix();
+      heads.setMatrixAt(i,pose.matrix);
+      pose.position.y += size*.4;
+      pose.updateMatrix();
+      sockets.setMatrixAt(i,pose.matrix);
+    }
+    parent.add(heads,sockets);
+  }
+
+  // Perforated table, bolted rotary base and two gear locating fixtures.
+  box(scene,deck,7.6,.23,5.6,0,-.115,0,.07);
+  box(scene,graphite,7.4,.45,5.4,0,-.44,0);
+  const holes = new T.InstancedMesh(new T.CylinderGeometry(.041,.041,.004,12),rubber,23*17);
+  const stamp = new T.Object3D();
+  for (let i=0; i<23*17; i++) {
+    stamp.position.set((i%23-11)*.32,.001,(Math.floor(i/23)-8)*.32);
+    stamp.updateMatrix();
+    holes.setMatrixAt(i,stamp.matrix);
+  }
+  scene.add(holes);
+  // Soft occlusion at the three fixed mounting points.
+  const shade = document.createElement('canvas');
+  shade.width = shade.height = 128;
+  const ink = shade.getContext('2d');
+  const gradient = ink.createRadialGradient(64,64,0,64,64,64);
+  gradient.addColorStop(0,'#000');
+  gradient.addColorStop(.58,'#000c');
+  gradient.addColorStop(1,'#0000');
+  ink.fillStyle = gradient;
+  ink.fillRect(0,0,128,128);
+  const shadowTexture = new T.CanvasTexture(shade);
+  function contact(parent, size) {
+    const patch = new T.Mesh(new T.PlaneGeometry(size,size),
+      new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false}));
+    patch.rotation.x=-PI/2;
+    return attach(parent,patch,0,.005,0);
+  }
+  const stations = [[-2.16,-.86],[-.93,1.27]];
+  for (const [x,z] of stations) {
+    const jig = group(scene,x,0,z);
+    contact(jig,2.44);
+    box(jig,graphite,1.38,.1,1.38,0,.052,0,.044);
+    drum(jig,steel,.52,.06,0,.13,0);
+    drum(jig,chrome,.136,.37,0,.33,0);
+    drum(jig,steel,.105,.04,0,.535,0,.136);
+    const fasteners = group(jig);
+    fasteners.rotation.y = PI/4;
+    bolts(fasteners,.78,.11,.05,4);
+    ring(jig,led,.575,.009,.107);
+    box(jig,led,.44,.018,.008,0,.05,.691,0);
+  }
+  const base = group(scene,1.96,0,0);
+  contact(base,2.76);
+  const movingShadow=contact(scene,1.68);
+  drum(base,steel,.84,.11,0,.06,0);
+  drum(base,orange,.8,.09,0,.155,0);
+  bolts(base,.73,.208,.044,12);
+  drum(base,orange,.54,.37,0,.38,0,.66);
+  drum(base,graphite,.56,.12,0,.61,0);
+  ring(base,chrome,.55,.017,.61);
+  const turret = group(base);
+  drum(turret,orange,.51,.24,0,.78,0,.55);
+  box(turret,orange,.93,.55,.85,0,.99,0,.13);
+  box(turret,graphite,.26,.42,.61,.51,.98,0,.06);
+
+  function joint(parent, radius, depth) {
+    drum(parent,orange,radius,depth,0,0,0).rotation.x=PI/2;
+    for (const sign of [-1,1]) {
+      const cap = group(parent,0,0,sign*depth/2);
+      cap.rotation.x = sign*PI/2;
+      drum(cap,rubber,radius*.9,.06,0,.027,0);
+      drum(cap,graphite,radius*.82,.055,0,.079,0);
+      drum(cap,steel,radius*.62,.037,0,.113,0);
+      ring(cap,chrome,radius*.58,.009,.134);
+      ring(cap,graphite,radius*.39,.005,.133);
+      bolts(cap,radius*.72,.114,radius*.064,10);
+    }
+  }
+  function plate(parent, mat, length, start, end, depth, z, bevel) {
+    const shape = new T.Shape();
+    shape.moveTo(0,-start);
+    shape.lineTo(length*.37,-start*.81);
+    shape.lineTo(length,-end);
+    shape.lineTo(length,end);
+    shape.lineTo(length*.37,start*.81);
+    shape.lineTo(0,start);
+    shape.closePath();
+    return mesh(parent,new T.ExtrudeGeometry(shape,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:4}),mat,0,0,z-depth/2);
+  }
+  function link(length, start, end, depth) {
+    const arm = group(turret);
+    plate(arm,orange,length,start,end,depth,0,.055);
+    for (const sign of [-1,1]) {
+      const side = group(arm,start*.97,0,sign*(depth/2+.056));
+      const span = length-start-end;
+      plate(side,recess,span,start*.54,end*.53,.008,0,.015);
+      plate(side,orange,span,start*.36,end*.34,.012,sign*.018,.009);
+    }
+    // Hose follows the outer edge of the casting in its local frame.
+    const path = new T.CatmullRomCurve3([
+      new T.Vector3(0,-start*.84,0),new T.Vector3(.23,-start-.17,0),
+      new T.Vector3(length*.52,-start-.12,0),new T.Vector3(length-.2,-end-.16,0),
+      new T.Vector3(length,-end*.88,0)
+    ]);
+    mesh(arm,new T.TubeGeometry(path,50,.065,12,false),rubber,0,0,0);
+    for (const t of [.22,.54,.79]) {
+      const pos = path.getPointAt(t);
+      box(arm,graphite,.09,.29,.17,pos.x,pos.y+.077,0);
+    }
+    return arm;
+  }
+  const upperLength=2.12, lowerLength=2.78, shoulderHeight=1.28;
+  const upper = link(upperLength,.36,.28,.62);
+  upper.position.y = shoulderHeight;
+  joint(upper,.495,.96);
+  const forearm = link(lowerLength,.302,.19,.42);
+  joint(forearm,.4,.77);
+  const wrist = group(turret);
+  joint(wrist,.265,.52);
+  drum(wrist,orange,.216,.32,0,-.21,0,.195);
+  drum(wrist,graphite,.204,.12,0,-.40,0);
+  drum(wrist,chrome,.19,.19,0,-.544,0);
+  ring(wrist,rubber,.19,.018,-.53);
+  drum(wrist,graphite,.256,.119,0,-.674,0);
+  const tool = group(wrist);
+  box(tool,graphite,1.17,.22,.34,0,-.817,0,.04);
+  box(tool,steel,1.04,.055,.29,0,-.949,0);
+  box(tool,led,.14,.023,.015,0,-.81,.174,0);
+  const jaws = [-1,1].map(sign => {
+    const jaw = group(tool);
+    box(jaw,graphite,.21,.15,.29,0,-1.016,0);
+    box(jaw,steel,.086,.37,.17,0,-1.226,0,.013);
+    box(jaw,rubber,.034,.16,.18,-sign*.056,-1.309,0,.006);
+    return jaw;
+  });
+
+  const gear = group(scene);
+  function gearLayer(radius, y, depth, mat, teeth=false) {
+    const profile = new T.Shape();
+    if (teeth) {
+      for (let i=0; i<24; i++) {
+        for (const [offset,r] of [[0,.394],[.18,radius],[.54,radius],[.73,.394]]) {
+          const a = tau*(i+offset)/24;
+          if (!i && !offset) profile.moveTo(r,0);
+          else profile.lineTo(r*cos(a),r*sin(a));
+        }
+      }
+      profile.closePath();
+    } else profile.absarc(0,0,radius,0,tau,false);
+    const hole = new T.Path();
+    hole.absarc(0,0,.156,0,tau,true);
+    profile.holes.push(hole);
+    if (teeth) {
+      for (let i=0; i<8; i++) {
+        const cut = new T.Path();
+        cut.absarc(.298*cos(i*PI/4),.298*sin(i*PI/4),.058,0,tau,true);
+        profile.holes.push(cut);
+      }
+    }
+    const geo = new T.ExtrudeGeometry(profile,{depth:depth-.012,curveSegments:16,
+      bevelThickness:.006,bevelSize:.006,bevelSegments:2});
+    mesh(gear,geo,mat,0,y+.006,0).rotation.x=-PI/2;
+  }
+  gearLayer(.484,-.16,.14,steel);
+  gearLayer(.46,-.02,.18,steel,true);
+  gearLayer(.21,.16,.047,chrome);
+  ring(gear,amber,.49,.004,-.09);
+
+  // Smooth rest-to-rest transitions. The other half-cycle exchanges the fixtures.
+  function smooth(t) {
+    const u=Math.max(0,Math.min(1,t));
+    return u*u*u*(10+u*(-15+6*u));
+  }
+  const output = cell.querySelector('output');
+  function pose(seconds) {
+    const half = Math.floor(seconds/12)%2;
+    const t = seconds%12;
+    const from = stations[half], to = stations[1-half];
+    const ramp = (a,b) => smooth((t-a)/(b-a));
+    const travel = ramp(4,7.2);
+    const lift = 1-ramp(.35,1.95)+ramp(2.55,4)-ramp(7.2,8.8)+ramp(9.55,11.65);
+    const grip = ramp(1.95,2.55)-ramp(8.8,9.55);
+    const x = from[0]+(to[0]-from[0])*travel;
+    const z = from[1]+(to[1]-from[1])*travel;
+    const height = .32+lift*1.05;
+    gear.position.set(x,t>=2.55 && t<=8.8 ? height : .32,z);
+    movingShadow.position.set(x,.164,z);
+    movingShadow.material.opacity=Math.max(0,1-(gear.position.y-.32)*2);
+    jaws.forEach((jaw,i) => { jaw.position.x = (2*i-1)*(.563+.14*(1-grip)); });
+
+    // Solve the shoulder-elbow triangle in the turret's vertical plane.
+    const dx = base.position.x-x;
+    const reach = Math.hypot(dx,z);
+    const dy = height+1.26-shoulderHeight;
+    const d = Math.hypot(reach,dy);
+    const cosine = (upperLength**2+d*d-lowerLength**2)/(2*upperLength*d);
+    const angle = Math.atan2(dy,-reach)-Math.acos(Math.min(1,Math.max(-1,cosine)));
+    turret.rotation.y=Math.atan2(z,dx);
+    upper.rotation.z=angle;
+    forearm.position.set(upperLength*cos(angle),shoulderHeight+upperLength*sin(angle),0);
+    wrist.position.set(-reach,height+1.26,0);
+    forearm.rotation.z=Math.atan2(wrist.position.y-forearm.position.y,-reach-forearm.position.x);
+    tool.rotation.y=-turret.rotation.y;
+
+    const stage = t<1.95?'Approach':t<2.55?'Grip':t<4?'Lift':t<7.2?'Transfer':
+      t<8.8?'Seat':t<9.55?'Release':t<11.65?'Retract':'Ready';
+    if (output.value!==stage) output.value=stage;
+  }
+
+  const play = cell.querySelector('#play');
+  const time = cell.querySelector('#time');
+  const expand = cell.querySelector('#expand');
+  let yaw=-.18, pitch=.27, zoom=1, view=0;
+  function frameCamera() {
+    const aspect=camera.aspect;
+    const distance=Math.max(8.85,12.4/aspect)*zoom;
+    camera.position.set(distance*sin(yaw)*cos(pitch),distance*sin(pitch)+1.58,distance*cos(yaw)*cos(pitch));
+    camera.lookAt(0,1.58,0);
+  }
+  let seconds=.15;
+  function draw() {
+    frameCamera();
+    pose(seconds);
+    renderer.render(scene,camera);
+  }
+  function resize() {
+    const {clientWidth:w,clientHeight:h} = cell;
+    if (!w || !h) return;
+    // Reserve space under the model for the timeline.
+    const available = h-58;
+    camera.aspect=w/available;
+    camera.setViewOffset(w,available,0,0,w,h);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1440/w));
+    renderer.setSize(w,h,false);
+    draw();
+  }
+  let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible=false, last=0, request=0;
+  function tick(now) {
+    request=0;
+    if (!visible || !playing || document.hidden) return;
+    if (last) seconds=(seconds+Math.min(.1,(now-last)/1000))%24;
+    last=now;
+    time.value=seconds;
+    draw();
+    request=requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(request);
+    last=0;
+    play.textContent=playing?'Pause':'Play';
+    if (visible && playing && !document.hidden) request=requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(([entry]) => {
+    visible=entry.isIntersecting;
+    sync();
+  }).observe(cell);
+  document.addEventListener('visibilitychange',sync);
+  play.onclick=() => { playing=!playing; sync(); };
+  time.oninput=() => {
+    playing=false;
+    seconds=Number(time.value);
+    sync();
+    draw();
+  };
+  cell.querySelector('#view').onclick=() => {
+    view=(view+1)%3;
+    [yaw,pitch,zoom]=[[-.18,.27,1],[-.78,.52,1.08],[0,1.45,1.16]][view];
+    draw();
+  };
+  function toggleSize() {
+    const large=cell.classList.toggle('expanded');
+    expand.textContent=large?'Exit':'Expand';
+    if (large) cell.scrollIntoView({block:'center'});
+    resize();
+  }
+  expand.onclick=toggleSize;
+  document.addEventListener('keydown', event => {
+    if (event.key==='Escape' && cell.classList.contains('expanded')) toggleSize();
+  });
+  let drag;
+  canvas.onpointerdown=e => {
+    canvas.setPointerCapture(e.pointerId);
+    drag=[e.clientX,e.clientY,yaw,pitch];
+  };
+  canvas.onlostpointercapture=() => { drag=null; };
+  canvas.onpointermove=e => {
+    if (!drag) return;
+    yaw=drag[2]-(e.clientX-drag[0])*.008;
+    pitch=Math.max(.05,Math.min(1.55,drag[3]+(e.clientY-drag[1])*.008));
+    draw();
+  };
+  canvas.addEventListener('wheel', e => {
+    if (!cell.classList.contains('expanded')) return;
+    e.preventDefault();
+    zoom=Math.max(.57,Math.min(1.7,zoom*Math.exp(e.deltaY*.001)));
+    draw();
+  }, {passive:false});
+
+  resize();
+  cell.querySelector('.poster').hidden=true;
+  canvas.hidden=false;
+  cell.querySelector('.controls').hidden=false;
+  time.value=seconds;
+  sync();
+  new ResizeObserver(resize).observe(cell);
+})();
