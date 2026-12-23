@@ -134,3 +134,9 @@ body:has(.expanded) { overflow: hidden }
   .readout { padding: 0 2px }
   output { min-width: 60px }
 }
+
+/* Leave the looping hero unobstructed until someone interacts. */
+@media (hover: hover) and (pointer: fine) {
+  .controls { transition: opacity .2s }
+  .cell.running:not(:hover):not(:focus-within):not(.expanded) .controls { opacity: 0 }
+}

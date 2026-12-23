@@ -39,6 +39,7 @@
   const chrome = material(0xdde3ed, .96, .14);
   const graphite = material(0x27333e, .8, .32);
   const rubber = material(0x080e16, .18, .41);
+  const guide = material(0x687888,.73,.27);
   const deck = material(0x17212d, .57, .56);
   const led = new T.MeshBasicMaterial({color: 0x64e9ff});
   function attach(parent, obj, x, y, z) {
@@ -94,7 +95,7 @@
     holes.setMatrixAt(i,stamp.matrix);
   }
   scene.add(holes);
-  // Soft occlusion at the three fixed mounting points.
+  // Soft occlusion at the fixed mounting points.
   const shade = document.createElement('canvas');
   shade.width = shade.height = 128;
   const ink = shade.getContext('2d');
@@ -111,19 +112,32 @@
     patch.rotation.x=-PI/2;
     return attach(parent,patch,0,.005,0);
   }
-  const stations = [[-2.16,-.86],[-.93,1.27]];
+  // A quarter-turn fills the pickup nest and presents the empty nest for placement.
+  const hubX = -1.05, radius = 1.34, deckY = .15, step = PI/2;
+  const stations = Array.from({length:4}, (_,i) => {
+    const angle = PI+.35-i*step;
+    return [hubX+radius*cos(angle),radius*sin(angle)];
+  });
+  const drive = group(scene,hubX,0,0);
+  contact(drive,5.35);
+  drum(drive,rubber,2.02,.078,0,.043,0);
+  ring(drive,orange,2.016,.016,.056);
+  const dial = group(drive);
+  drum(dial,guide,2.08,.05,0,.104,0);
+  drum(dial,deck,2.08,.022,0,.139,0);
+  ring(dial,chrome,2.035,.006,deckY);
+  drum(dial,graphite,.51,.075,0,.18,0);
+  drum(dial,steel,.28,.05,0,.22,0);
+  drum(dial,graphite,.21,.04,0,.24,0);
+  bolts(dial,.405,.222,.033,12);
   for (const [x,z] of stations) {
-    const jig = group(scene,x,0,z);
-    contact(jig,2.44);
-    box(jig,graphite,1.38,.1,1.38,0,.052,0,.044);
+    const jig = group(dial,x-hubX,deckY,z);
+    drum(jig,graphite,.668,.1,0,.05,0);
     drum(jig,steel,.52,.06,0,.13,0);
     drum(jig,chrome,.136,.37,0,.33,0);
     drum(jig,steel,.105,.04,0,.535,0,.136);
-    const fasteners = group(jig);
-    fasteners.rotation.y = PI/4;
-    bolts(fasteners,.78,.11,.05,4);
-    ring(jig,led,.575,.009,.107);
-    box(jig,led,.44,.018,.008,0,.05,.691,0);
+    bolts(jig,.611,.105,.027,8);
+    ring(jig,led,.556,.008,.101);
   }
   const base = group(scene,1.96,0,0);
   contact(base,2.76);
@@ -205,7 +219,6 @@
   box(tool,graphite,.58,.082,.465,0,-.764,0,.026);
   const railHalf = .66, shoeHalf = .106, closed = .405, stroke = .14;
   const collarRadius = .49;
-  const guide = material(0x687888,.73,.27);
 
   function screw(parent,x,y,z) {
     const side=Math.sign(z);
@@ -294,26 +307,41 @@
   gearLayer(.46,-.02,.18,steel,true);
   gearLayer(.21,.16,.047,chrome);
 
-  // Smooth rest-to-rest transitions. The other half-cycle exchanges the fixtures.
+  const rest = deckY+.32, period = 12;
+  for (const [x,z] of stations.slice(2)) {
+    const waiting = gear.clone();
+    attach(dial,waiting,x-hubX,rest,z);
+    contact(dial,1.68).position.set(x-hubX,deckY+.164,z);
+  }
+
   function smooth(t) {
     const u=Math.max(0,Math.min(1,t));
     return u*u*u*(10+u*(-15+6*u));
   }
   const output = cell.querySelector('output');
   function pose(seconds) {
-    const half = Math.floor(seconds/12)%2;
-    const t = seconds%12;
-    const from = stations[half], to = stations[1-half];
+    const t = seconds%period;
+    const [from,to] = stations;
     const ramp = (a,b) => smooth((t-a)/(b-a));
-    const travel = ramp(4,7.2);
-    const lift = 1-ramp(.35,1.95)+ramp(2.55,4)-ramp(7.2,8.8)+ramp(9.55,11.65);
-    const grip = ramp(1.95,2.55)-ramp(8.8,9.55);
-    const x = from[0]+(to[0]-from[0])*travel;
-    const z = from[1]+(to[1]-from[1])*travel;
-    const height = .32+lift*1.05;
-    gear.position.set(x,t>=2.55 && t<=8.8 ? height : .32,z);
-    movingShadow.position.set(x,.164,z);
-    movingShadow.material.opacity=Math.max(0,1-(gear.position.y-.32)*2);
+    const travel = ramp(3.55,6.05);
+    const back = ramp(9.48,12);
+    const lift = 1-ramp(0,1.4)+ramp(2.05,3.55)-ramp(6.05,7.45)+ramp(8.1,9.48);
+    const grip = ramp(1.4,2.05)-ramp(7.45,8.1);
+    const x = from[0]+(to[0]-from[0])*(travel-back);
+    const z = from[1]+(to[1]-from[1])*(travel-back);
+    const height = rest+lift*1.05;
+
+    // The arm clears the pins before indexing. At the seam identical gears
+    // exchange roles (back -> pickup, drop -> right, right -> back).
+    const turn = -step*ramp(9.28,11.92);
+    dial.rotation.y=-turn;
+    const gx = from[0]+(to[0]-from[0])*travel-hubX;
+    const gz = from[1]+(to[1]-from[1])*travel;
+    gear.position.set(hubX+gx*cos(turn)-gz*sin(turn),
+      t>=2.05 && t<=7.45 ? height : rest, gx*sin(turn)+gz*cos(turn));
+    gear.rotation.y=-turn;
+    movingShadow.position.set(gear.position.x,deckY+.164,gear.position.z);
+    movingShadow.material.opacity=Math.max(0,1-(gear.position.y-rest)*2);
     jaws.forEach((jaw,i) => { jaw.position.x = (2*i-1)*(closed+stroke*(1-grip)); });
 
     // Solve the shoulder-elbow triangle in the turret's vertical plane.
@@ -330,8 +358,8 @@
     forearm.rotation.z=Math.atan2(wrist.position.y-forearm.position.y,-reach-forearm.position.x);
     tool.rotation.y=-turret.rotation.y;
 
-    const stage = t<1.95?'Approach':t<2.55?'Grip':t<4?'Lift':t<7.2?'Transfer':
-      t<8.8?'Seat':t<9.55?'Release':t<11.65?'Retract':'Ready';
+    const stage = t<1.4?'Approach':t<2.05?'Grip':t<3.55?'Lift':t<6.05?'Transfer':
+      t<7.45?'Seat':t<8.1?'Release':t<9.28?'Retract':'Index';
     if (output.value!==stage) output.value=stage;
   }
 
@@ -351,7 +379,7 @@
     camera.position.set(distance*sin(yaw)*cos(pitch),distance*sin(pitch),distance*cos(yaw)*cos(pitch)).add(target);
     camera.lookAt(target);
   }
-  let seconds=.15;
+  let seconds=4.55;
   function draw() {
     pose(seconds);
     frameCamera();
@@ -374,7 +402,7 @@
   function tick(now) {
     request=0;
     if (!visible || !playing || document.hidden) return;
-    if (last) seconds=(seconds+Math.min(.1,(now-last)/1000))%24;
+    if (last) seconds=(seconds+Math.min(.1,(now-last)/1000))%period;
     last=now;
     time.value=seconds;
     draw();
@@ -383,6 +411,7 @@
   function sync() {
     cancelAnimationFrame(request);
     last=0;
+    cell.classList.toggle('running',playing);
     play.textContent=playing?'Pause':'Play';
     if (visible && playing && !document.hidden) request=requestAnimationFrame(tick);
   }
