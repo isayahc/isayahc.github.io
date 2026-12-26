@@ -4,33 +4,25 @@ body { margin: 0; font: 16px/1.55 Arial, sans-serif; color: var(--ink) }
 a { color: inherit; text-decoration: none }
 a:hover, button:hover { color: #c74800 }
 :focus-visible { outline: 3px solid #258af6; outline-offset: 4px }
-.skip { position: absolute; top: -100px; background: white; padding: 10px; z-index: 2 }
+.skip { position: absolute; top: -100px; background: white; padding: 10px; z-index: 10 }
 .skip:focus { top: 0 }
 .wrap { width: min(88%, 1240px); margin: auto }
-.bar, .brand, nav, .actions, .button, .eyebrow { display: flex; align-items: center }
-.bar { justify-content: space-between; min-height: 76px; gap: 20px; font-size: 15px; font-weight: 600 }
-.brand { gap: 10px; font-size: 22px; letter-spacing: -.05em }
+nav, .actions, .button, .eyebrow { display: flex; align-items: center }
 nav { gap: clamp(16px, 2.5vw, 40px) }
-.source, button { padding: 8px 19px; border-radius: 6px; color: white; background: var(--ink); border: none; font: inherit; cursor: pointer }
-.source:hover, button:hover { background: #34404d; color: white }
-.hero, #tutorials, footer { background: #080f15; color: white }
-.hero { position: relative; isolation: isolate; overflow: hidden }
-.hero .wrap { padding: clamp(62px, 6.2vw, 110px) 0 }
+button { padding: 8px 19px; border-radius: 6px; color: white; background: var(--ink); border: none; font: inherit; cursor: pointer }
+button:hover { background: #34404d; color: white }
+#tutorials, footer { background: #080f15; color: white }
 .eyebrow, small { color: #b33d00; font: bold 12px/1.4 monospace; text-transform: uppercase; letter-spacing: .1em }
 .eyebrow { gap: 12px }
 .eyebrow::before { content: ""; width: 30px; height: 2px; background: var(--orange) }
-.hero .eyebrow, #tutorials .eyebrow, footer .eyebrow, h1 span { color: var(--orange) }
+#tutorials .eyebrow, footer .eyebrow { color: var(--orange) }
 h1, h2, h3, p { margin: 0 }
-h1 { font-size: clamp(66px, 7.6vw, 118px); line-height: .94; letter-spacing: -.065em; margin: 25px 0 }
 p { color: var(--muted) }
-.hero p, #tutorials p, footer p { color: #cad1d9; font-size: clamp(18px, 1.5vw, 22px); max-width: 56ch }
-.hero p { max-width: min(38vw, 39ch) }
+#tutorials p, footer p { color: #cad1d9; font-size: clamp(18px, 1.5vw, 22px); max-width: 56ch }
 .actions { gap: 14px; flex-wrap: wrap; margin-top: 34px }
 .button { display: inline-flex; justify-content: center; gap: 16px; padding: 0 22px; height: 52px; font-weight: bold; background: var(--orange); color: #120c06; border-radius: 6px }
 .button:hover { background: #ff985e; color: black }
-.secondary { background: #121b23d9; border: 1px solid #808991; color: white }
-.secondary:hover { background: white }
-#features { background: #141b23; color: white; border-top: 1px solid #2b343e }
+#features { background: #10161e; color: white; border-top: 1px solid #2b343e }
 .trio, .grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) }
 .trio { padding: 40px 0 }
 .trio a { padding: 0 3vw }
@@ -38,7 +30,7 @@ p { color: var(--muted) }
 .trio a:last-child { padding-right: 0 }
 .trio a + a { border-left: 1px solid #818c974a }
 #features a { display: flex; gap: 18px }
-#features svg { flex: none; width: 40px; height: 40px; stroke: var(--orange); fill: #141b23; stroke-width: 1.7; stroke-linejoin: round }
+#features svg { flex: none; width: 40px; height: 40px; stroke: var(--orange); fill: #10161e; stroke-width: 1.7; stroke-linejoin: round }
 #features p { color: #b6c1cc }
 #features a:hover, footer a:hover { color: var(--orange) }
 .trio h2, h3 { font-size: 23px; letter-spacing: -.035em; line-height: 1.18 }
@@ -59,33 +51,18 @@ article h3 { margin-top: 5px }
 #tutorials { background: #192430 }
 #tutorials .button { margin-top: 28px }
 footer .actions { gap: 26px; font-weight: bold }
-#menu { display: none }
 [hidden] { display: none }
-@media (min-width: 1650px) {
-}
 @media (max-width: 1100px) {
   .wrap { width: 92% }
   .button { font-size: 14px; padding: 0 14px; gap: 8px }
   #features a { flex-direction: column }
 }
 @media (max-width: 920px) {
-  .bar { flex-wrap: wrap; padding: 14px 0; gap: 12px; min-height: 0 }
-  #menu:not([hidden]) { display: block; margin-left: auto }
-  #links { order: 4; width: 100%; flex-wrap: wrap }
-  #menu:not([hidden]) + #links:not(.open) { display: none }
   .grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .hero .actions { flex-direction: column; align-items: flex-start }
 }
 @media (max-width: 700px) {
   .wrap { width: 89% }
-  .brand { font-size: 19px; gap: 6px }
-  .brand svg { width: 32px }
-  .source { display: none }
-  .hero .wrap { padding: 44px 0 69vw }
-  .hero p { max-width: 40ch }
-  .hero .actions { flex-direction: row; gap: 8px; margin-top: 24px }
   .button { padding: 0 10px; height: 46px; font-size: 13px }
-  h1 { font-size: 16vw; margin: 18px 0 }
   .trio, .grid { grid-template-columns: 1fr }
   .trio { gap: 24px; padding: 30px 0 }
   #features a { flex-direction: row }
@@ -93,50 +70,4 @@ footer .actions { gap: 26px; font-weight: bold }
   .block { padding: 50px 0 }
   .eyebrow { font-size: 11px }
   .filters a { padding: 7px 12px }
-}
-
-/* Keep the workcell controls separate from the page's navigation. */
-.cell {
-  position: absolute; inset: 0 0 0 auto; width: 59%;
-  background: radial-gradient(ellipse at 54% 60%, #354757, #101b25 51%, #080f15 78%);
-  mask-image: linear-gradient(90deg, transparent, black 11%);
-}
-.cell canvas, .poster { width: 100%; height: 100%; object-fit: cover }
-.cell canvas { cursor: grab; touch-action: pan-y }
-.cell canvas:active { cursor: grabbing }
-.controls {
-  position: absolute; bottom: 14px; left: 12%; right: 5%;
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-  border-radius: 9px; background: #09111be8; border: 1px solid #ffffff25;
-  font-size: 13px; font-weight: 600;
-}
-.controls[hidden] { display: none }
-.readout { padding-inline: 6px; white-space: nowrap }
-.readout span { color: #b0bdcc; padding-right: 10px }
-output { color: #ff934c; display: inline-block; min-width: 74px }
-.controls input { flex: 1; min-width: 34px; width: 0; accent-color: var(--orange); cursor: pointer }
-.controls button { font: inherit; background: #25313d; padding: 7px 10px }
-.controls button:hover { background: #42566a }
-#play { min-width: 62px }
-body:has(.expanded) { overflow: hidden }
-.cell.expanded { position: fixed; inset: 0; width: 100%; height: 100%; mask: none; z-index: 10 }
-.expanded .controls { width: min(94%,760px); left: 50%; right: auto; transform: translateX(-50%) }
-.expanded canvas { touch-action: none }
-@media (max-width: 1100px) {
-  .readout span { display: none }
-  .cell { width: 56% }
-}
-@media (max-width: 700px) {
-  .cell { inset: auto 0 0; width: 100%; height: 86vw; mask: none }
-  .hero .wrap { padding-bottom: 91vw }
-  .controls { left: 3%; right: 3%; bottom: 8px; gap: 4px; font-size: 12px; padding: 4px }
-  .controls button { padding: 8px 6px }
-  .readout { padding: 0 2px }
-  output { min-width: 60px }
-}
-
-/* Leave the looping hero unobstructed until someone interacts. */
-@media (hover: hover) and (pointer: fine) {
-  .controls { transition: opacity .2s }
-  .cell.running:not(:hover):not(:focus-within):not(.expanded) .controls { opacity: 0 }
 }

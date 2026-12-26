@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MA gripper — Mapped Assembly</title>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="gripper.css">
+  <script defer src="vendor/cell-three.js"></script>
+  <script defer src="workcell.js"></script>
+</head>
+<body>
+  <main>
+    <a class="return" href="index.html#projects">← Showcase</a>
+    <h1>MA gripper</h1>
+    <div class="cell" aria-label="Interactive robot workcell">
+      <img class="poster" src="images/robot.webp" alt="Industrial arm concept illustration">
+      <canvas hidden aria-label="Robot loading a rotary table in a repeating cycle. Drag to orbit."></canvas>
+      <div class="controls" hidden>
+        <div class="readout"><span>Gear transfer</span> <output>Approach</output></div>
+        <button id="play">Pause</button>
+        <input id="time" type="range" min="0" max="12" step="0.01" value="0" aria-label="Cycle time in seconds">
+        <button id="view" title="Cycle camera views">Grip</button>
+        <button id="expand">Expand</button>
+      </div>
+    </div>
+    <p>Drag to orbit. Scrub the twelve-second cycle to inspect the grasp, transfer and release. The gripper follows a prescribed path with inverse kinematics and a scripted attachment.</p>
+  </main>
+</body>
+</html>

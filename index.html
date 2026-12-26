@@ -5,55 +5,102 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mapped Assembly — Open-source engineering suite by Isayah Culbertson</title>
   <meta name="description" content="Explore Isayah Culbertson’s work on Mapped Assembly. Model machines, simulate manufacturing processes and see agents act in interactive worlds.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff742e' d='M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="lunar/viewer.css">
   <script defer src="home.js"></script>
   <script defer src="vendor/cell-three.js"></script>
-  <script defer src="workcell.js"></script>
+  <script defer src="lunar/rover.js"></script>
+  <script defer src="lunar/terrain.js"></script>
+  <script defer src="lunar/stage.js"></script>
+  <script defer src="lunar/viewer.js"></script>
 </head>
 <body>
-  <a href="#main" class="skip">Skip to content</a>
-  <header>
-    <div class="wrap bar">
-      <a class="brand" href="#main">
-        <svg width="40" height="40" viewBox="0 0 40 40" fill="#fa671d" aria-hidden="true">
+  <a href="#projects" class="skip">Skip to projects</a>
+  <header class="site-head">
+    <div class="topline">
+      <a class="wordmark" href="#main" aria-label="Mapped Assembly home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
           <path d="M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z"/>
         </svg>
         Mapped Assembly
       </a>
       <button id="menu" aria-expanded="false" aria-controls="links" hidden>Menu</button>
       <nav id="links" aria-label="Main">
-        <a href="#features">Features</a>
         <a href="#projects">Showcase</a>
         <a href="#tutorials">Learn</a>
-        <a href="#development">Development</a>
+        <a href="#development">Tools</a>
         <a href="#about">About</a>
       </nav>
-      <a class="source" href="https://github.com/Mapped-Assembly">GitHub ↗︎</a>
+      <a class="source" href="https://github.com/Mapped-Assembly">
+        GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
     </div>
   </header>
   <main id="main">
-    <section class="hero" aria-label="Overview">
-      <div class="cell" aria-label="Interactive robot workcell">
-        <img class="poster" src="images/robot.webp" alt="Industrial arm concept illustration">
-        <canvas hidden aria-label="Robot loading a rotary table in a repeating cycle. Drag to orbit."></canvas>
-        <div class="controls" hidden>
-          <div class="readout"><span>Gear transfer</span> <output>Approach</output></div>
-          <button id="play">Pause</button>
-          <input id="time" type="range" min="0" max="12" step="0.01" value="0" aria-label="Cycle time in seconds">
-          <button id="view" title="Cycle camera views">Grip</button>
-          <button id="expand">Expand</button>
+    <section id="lunar" aria-labelledby="mission-name">
+      <picture class="still">
+        <source media="(max-aspect-ratio: 4/5)" srcset="lunar/portrait.webp">
+        <img src="lunar/landscape.webp" fetchpriority="high" alt="An orange and ivory six-legged rover walks across a rocky lunar plain beneath a crescent Earth.">
+      </picture>
+      <canvas class="viewport" tabindex="0" aria-label="Lunar Hexapod. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
+      <div class="stage-shade"></div>
+      <svg class="skeleton" aria-hidden="true"></svg>
+      <div class="landing">
+        <div class="mission">
+          <div class="kicker"><span class="accent-line"></span>MA-06 <span class="slash">/</span> <span id="mode">Kinematic study</span></div>
+          <h1 id="mission-name">Lunar Hexapod</h1>
+          <a href="#projects" class="explore">
+            Explore work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
+          </a>
         </div>
+        <div class="pilot" hidden>
+          <label class="stride-line" hidden>
+            <span>Stride</span>
+            <input id="stride" aria-label="Scrub the walking cycle" type="range" min="0" max="1000" step="1" value="0">
+            <span id="contacts"></span><span id="swinging"></span>
+          </label>
+          <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c-4.2-.5-7-2.4-7-5 0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.1-2.7 3.9-6.5 4.6M7 14l3 3-3 3"/></svg>Drag to orbit</div>
+          <div class="tools" role="group" aria-label="Rover controls">
+            <button class="key" id="run" type="button" title="Pause" aria-label="Pause">
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>
+              <svg class="start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></svg>
+            </button>
+            <div class="view-menu">
+              <button class="key" id="camera" type="button" aria-label="Choose a camera" aria-expanded="false" aria-controls="cameras">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1.8 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3.2z"/><circle cx="12" cy="13" r="3.6"/></svg>
+                <span>Camera</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
+              </button>
+              <div id="cameras" hidden>
+                <button data-view="track" aria-pressed="true">Tracking</button>
+                <button data-view="orbit" aria-pressed="false">Auto orbit</button>
+                <button data-view="side" aria-pressed="false">Side profile</button>
+                <button data-view="gait" aria-pressed="false">Gait analysis</button>
+                <button data-view="top" aria-pressed="false">Overhead</button>
+                <button data-view="pod" aria-pressed="false">Sensor close-up</button>
+              </div>
+            </div>
+            <button class="key" id="split" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+              <span>Explode</span>
+            </button>
+            <button class="key" id="fullscreen" type="button" aria-label="Full screen" title="Full screen">
+              <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+              <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="no-webgl" hidden>3D view unavailable. Showing a still from the scene.</p>
       </div>
-      <div class="wrap">
-        <div class="eyebrow">Open source engineering suite</div>
-        <h1>Mapped<br>Assembly<span>.</span></h1>
-        <p>Design machines, simulate physical processes and test intelligent agents in interactive worlds.</p>
-        <div class="actions">
-          <a class="button" href="#projects">Explore showcase →</a>
-          <a class="button secondary" href="projects/north-pole.html">Run simulator →</a>
-        </div>
+      <div class="anatomy" aria-hidden="true" hidden>
+        <svg class="leaders"></svg>
+        <span data-part="head">Stereo cameras</span>
+        <span data-part="scanner">Range scanner</span>
+        <span data-part="battery">Battery pack</span>
+        <span data-part="leg">Knee drive</span>
       </div>
     </section>
+
     <section id="features" aria-label="Features">
       <div class="wrap trio">
         <a href="#design">
@@ -91,6 +138,14 @@
             <h3>North Pole simulator</h3>
           </a>
           <p>Track cargo from the docks to Santa’s sleigh and inspect the elves at work.</p><a class="extra" href="projects/north-pole-notices.txt">Credits</a>
+        </article>
+        <article data-tags="design simulation">
+          <a href="gripper.html">
+            <img loading="lazy" src="images/robot.webp" alt="">
+            <small>Interactive 3D</small>
+            <h3>MA gripper</h3>
+          </a>
+          <p>Slow down a gear transfer and watch an industrial arm load a rotary table.</p>
         </article>
         <article data-tags="agents simulation demos">
           <a href="projects/dual-arm.html">

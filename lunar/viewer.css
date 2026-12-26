@@ -1,0 +1,294 @@
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("type/SpaceGrotesk-Bold.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --edge: clamp(22px, 4.4vw, 100px);
+  --signal: #ff742e;
+  --title: "Space Grotesk", Arial, sans-serif;
+}
+.site-head {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  color: white;
+}
+.topline, .wordmark, .source, .explore, .kicker, .tools, .key, .hint {
+  display: flex;
+  align-items: center;
+}
+.topline {
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(20px, 3.2vh, 40px) var(--edge);
+  font-size: 15px;
+  font-weight: 500;
+}
+.wordmark {
+  font: 700 23px/1 var(--title);
+  letter-spacing: -.05em;
+  gap: 11px;
+  margin-right: auto;
+}
+.wordmark svg { width: 37px; height: 37px; fill: var(--signal) }
+#links { gap: clamp(25px, 3vw, 58px) }
+.source {
+  gap: 11px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #ffffff52;
+  padding: 9px 18px;
+  border-radius: 99px;
+  margin-left: 1.2vw;
+  transition: background .16s;
+}
+#menu { display: none }
+.site-head a:hover, .explore:hover { color: var(--signal) }
+a.wordmark:hover { color: white }
+a.source:hover { color: #111820; background: #fff }
+.source svg, #lunar svg:not(.leaders, .skeleton) {
+  width: 1.19em;
+  height: 1.19em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#lunar {
+  isolation: isolate;
+  height: 100vh;
+  height: 100svh;
+  min-height: 490px;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(#060b16, #18273c 34%, #323d4b);
+}
+.still, .still img, .viewport, .stage-shade, .anatomy, .leaders {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.still img { object-fit: cover }
+#lunar [hidden] { display: none }
+.viewport {
+  cursor: grab;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.viewport:focus-visible { outline-offset: -5px }
+.viewport:active { cursor: grabbing }
+#lunar.ready .viewport { opacity: 1 }
+.stage-shade {
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #02060bd9, transparent 20%, transparent 61%, #06090f33 71%, #03070fe6 100%),
+    radial-gradient(ellipse at 55% 41%, transparent 32%, #05081229 68%, #04060d87),
+    radial-gradient(ellipse 65% 52% at -8% 100%, #040812c9, transparent);
+}
+.landing {
+  position: absolute;
+  inset: auto var(--edge) clamp(32px, 5.6svh, 88px);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.landing a, .landing button, .view-menu, .tools { pointer-events: auto }
+#mission-name {
+  color: white;
+  font: 700 clamp(50px, min(6.45vw, 9.74svh), 135px)/1.06 var(--title);
+  letter-spacing: -.061em;
+  margin: .13em 0 .28em -.053em;
+  text-shadow: 0 1px 30px #04081142;
+}
+.kicker {
+  gap: 13px;
+  font: 600 12px/1.3 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  letter-spacing: .138em;
+  text-transform: uppercase;
+}
+.accent-line { width: 32px; height: 3px; background: var(--signal) }
+.slash { color: var(--signal) }
+.explore { width: fit-content; gap: 12px; font-size: 15px; font-weight: 600 }
+.explore svg { color: var(--signal); transition: transform .2s }
+.explore:hover svg { transform: translateY(4px) }
+.hint { justify-content: end; gap: 7px; margin: 0 6px 12px 0; font-size: 13px; color: #f7f8fa }
+#lunar .hint svg { width: 21px; height: 21px }
+.tools {
+  padding: 5px;
+  gap: 4px;
+  border-radius: 14px;
+  border: 1px solid #ffffff3d;
+  background: #0b111bd4;
+  box-shadow: 0 8px 30px #0002;
+  backdrop-filter: blur(16px);
+}
+#lunar button {
+  border: none;
+  background: transparent;
+  color: white;
+  font: 600 14px/1 Arial, sans-serif;
+  padding: 0 14px;
+  border-radius: 9px;
+  gap: 10px;
+  height: 44px;
+  cursor: pointer;
+  transition: background .14s;
+}
+#lunar button:is(:hover, [aria-expanded=true]) { background: #ffffff20 }
+#lunar .key svg { width: 19px; height: 19px }
+#lunar .key .caret { width: 14px; height: 14px; margin: 0 0 0 -2px }
+#lunar #run, #lunar #fullscreen { width: 44px; padding: 0; justify-content: center }
+#lunar #split { background: var(--signal); color: #130b05; padding: 0 18px }
+#lunar #split:hover { background: #ff9456 }
+#lunar #split[aria-pressed=true] { background: white; color: #090d16 }
+#lunar .key:disabled { opacity: .44; cursor: default }
+#lunar:not(.stopped) .start-icon, #lunar.stopped .pause-icon,
+#lunar:not(.full) .close-icon, #lunar.full .open-icon { display: none }
+.view-menu { position: relative }
+#cameras {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 202px;
+  padding: 6px;
+  border-radius: 13px;
+  background: #0b1019f7;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 8px 36px #01070d55;
+}
+#cameras button { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left }
+#cameras button[aria-pressed=true]::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal) }
+.anatomy { pointer-events: none }
+.anatomy span {
+  position: absolute;
+  white-space: nowrap;
+  padding: 7px 10px;
+  border-radius: 5px;
+  color: white;
+  font: 500 13px/1.2 Arial, sans-serif;
+  background: #070e1bef;
+  border: 1px solid #ffffff37;
+}
+.leaders path { fill: none; stroke: #fff9; stroke-width: 1 }
+.leaders circle { fill: var(--signal); stroke: #140e0a; stroke-width: 1.5 }
+.no-webgl { font-size: 13px; color: #e1e5ea }
+#lunar.full { position: fixed; inset: 0; height: 100%; min-height: 0; z-index: 8 }
+body:has(#lunar.full) { overflow: hidden }
+#lunar.full .viewport { touch-action: none }
+.full .mission, .full .hint { display: none }
+.full .landing { justify-content: center; bottom: max(18px, env(safe-area-inset-bottom)) }
+.full .stage-shade { background: radial-gradient(ellipse, transparent 53%, #06091255) }
+@media (max-width: 900px) {
+  .topline { gap: 16px; flex-wrap: wrap }
+  .wordmark { font-size: 21px; gap: 9px }
+  .wordmark svg { width: 32px; height: 32px }
+  #menu:not([hidden]) { display: block; padding: 10px 4px 10px 10px; color: white; background: transparent }
+  #links { order: 5; flex-wrap: wrap; justify-content: center; gap: 8px 24px; width: 100%; border-radius: 10px;
+    background: #080d15f7; border: 1px solid #ffffff26; padding: 13px 14px; font-size: 14px }
+  #links a { padding: 8px 0 }
+  #menu:not([hidden]) + #links:not(.open) { display: none }
+  .source { padding: 7px 14px; gap: 6px; margin: 0 }
+  #lunar .key { gap: 6px; padding: 0 10px }
+  #lunar #split { padding: 0 13px }
+  #mission-name { font-size: 6.45vw }
+  .kicker { font-size: 11px; gap: 9px }
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .landing { flex-direction: column; align-items: start; gap: clamp(14px, 3.4svh, 36px); bottom: max(25px, 4.4svh) }
+  .mission { width: 100% }
+  #mission-name { font-size: clamp(38px, 11.85vw, 80px); margin-top: .18em; margin-bottom: .23em }
+  .source { display: none }
+  .pilot { width: 100% }
+  .hint { position: absolute; right: 0; bottom: calc(100% + 9px); font-size: 12px; margin: 0 }
+  .tools { margin: auto; max-width: 390px; width: 100%; justify-content: space-between; gap: 0 }
+  #lunar #split { padding: 0 12px }
+  #lunar button { font-size: 13px }
+  #lunar .key svg { height: 17px; width: 17px }
+  .stage-shade { background: linear-gradient(#020610a6, transparent 20%, transparent 49%, #02071277 70%, #040810f2) }
+  .explore { font-size: 14px }
+  .no-webgl { max-width: 28ch }
+}
+@media (max-width: 380px) {
+  #camera span { display: none }
+  .landing { gap: 16px }
+  #lunar #camera { padding: 0 8px }
+  .topline { gap: 6px }
+}
+@media (max-height: 575px) and (min-aspect-ratio: 5/4) {
+  #lunar { min-height: 316px }
+  .landing { bottom: 18px; flex-direction: row; align-items: end; gap: 6px }
+  .topline { padding-block: 12px }
+  .wordmark { font-size: 18px }
+  #mission-name { font-size: 5vw; margin: .12em 0 0 }
+  .explore, .hint, #camera span, .source { display: none }
+  .pilot, .mission { width: auto }
+  .kicker { font-size: 9px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lunar *, .site-head * { transition: none }
+}
+
+
+#lunar .skeleton {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke-width: 2px;
+  fill: none;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#lunar.gait .skeleton { display: block }
+#lunar.gait .viewport { filter: saturate(.53) brightness(.78) }
+.stride-line:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  color: white;
+  margin: 0 auto 8px;
+  padding: 0 15px;
+  max-width: 390px;
+  height: 42px;
+  background: #090f18db;
+  border: 1px solid #ffffff3d;
+  border-radius: 11px;
+  font-size: 13px;
+  pointer-events: auto;
+}
+#contacts { min-width: 60px; text-align: right; color: #ffac75 }
+#swinging { min-width: 48px; color: #87e6ff }
+#stride { accent-color: var(--signal); flex: 1; width: 75px; cursor: pointer }
+@media (max-width: 720px) {
+  .gait .explore { display: none }
+  .gait .landing { gap: 10px }
+  .gait #mission-name { font-size: min(9vw, 48px) }
+  .anatomy span { font-size: 11px }
+  #cameras { bottom: calc(100% + 10px) }
+}
+@media (max-height: 440px) {
+  #cameras { max-height: 59svh; overflow: auto }
+  #cameras button { height: 36px }
+}
+
+@media (max-height: 670px) and (max-width: 720px) {
+  .gait .mission { display: none }
+  .landing { gap: 14px; bottom: 18px }
+  .hint { display: none }
+  .explore { font-size: 13px }
+  #mission-name { font-size: min(10.5vw, 6.9svh) }
+}
+@media (max-width: 365px) {
+  .stride-line:not([hidden]) { gap: 5px; font-size: 12px; padding-inline: 9px }
+}

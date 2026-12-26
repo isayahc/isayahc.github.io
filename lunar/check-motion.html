@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>MA-06 kinematics check</title>
+<pre id="report">Checking the walking cycle…</pre>
+<script src="../vendor/cell-three.js"></script>
+<script src="rover.js"></script>
+<script src="terrain.js"></script>
+<script>
+  // Run in a browser even without WebGL. Exercise the production transform tree, not a second model.
+  const report = document.getElementById('report');
+  const L = window.Lunar, T = window.Cell3D;
+  const scene = new T.Scene(), ground = L.terrain(scene), robot = L.assemble(scene, ground);
+  const previous = new Map();
+  const endpoint = new T.Vector3(), socket = new T.Vector3();
+  const samples = 2048;
+  let maxGap = 0, maxSlide = 0, low = 0, minStance = 6;
+  function requireTrue(value, message) {
+    if (value) return;
+    report.textContent = 'FAIL — ' + message;
+    throw Error(message);
+  }
+  function cycle() {
+    return robot.legs.flatMap(leg => [leg.shoe, leg.femur, leg.shin])
+      .concat(Object.values(robot.hull)).flatMap(obj => {
+        obj.updateWorldMatrix(true, false);
+        return obj.matrixWorld.toArray();
+      });
+  }
+  robot.pose(0, 0);
+  const first = cycle();
+  for (let i = 0; i <= samples; i++) {
+    const travel = i / samples * L.length;
+    robot.pose(travel, 0);
+    let stance = 0;
+    for (const leg of robot.legs) {
+      const foot = leg.shoe.position;
+      const z = foot.z + travel;
+      const error = foot.y - ground.height(foot.x, z);
+      low = Math.min(low, error);
+      const { swing } = L.footprint(leg.z, leg.shift, travel);
+      if (!swing) {
+        stance++;
+        requireTrue(Math.abs(error) < 1e-7, 'Foot lost contact at sample ' + i);
+        if (previous.has(leg)) maxSlide = Math.max(maxSlide, Math.abs(previous.get(leg) - z));
+        previous.set(leg, z);
+      } else previous.delete(leg);
+      leg.shoe.localToWorld(socket.set(0, L.ankle, 0));
+      leg.shin.localToWorld(endpoint.set(L.lower, 0, 0));
+      maxGap = Math.max(maxGap, endpoint.distanceTo(socket));
+    }
+    minStance = Math.min(minStance, stance);
+  }
+  const last = cycle();
+  const seam = Math.max(...first.map((v, i) => Math.abs(v - last[i])));
+  requireTrue(seam < 1e-7, 'Pose discontinuity at terrain wrap');
+  requireTrue(minStance >= 3, 'Insufficient planted feet');
+  requireTrue(low > -1e-7, 'Foot center below the terrain');
+  requireTrue(maxGap < 1e-7, 'Ankle disconnected');
+  requireTrue(maxSlide < 1e-7, 'Stance foot slid');
+  report.textContent = [
+    'PASS — ' + samples + ' steps sampled across ' + L.length / L.step + ' strides plus the wrap point',
+    'Fewest planted feet     ' + minStance,
+    'Largest ankle gap       ' + maxGap,
+    'Largest stance slip     ' + maxSlide,
+    'Lowest foot center      ' + low,
+    'Largest wrap difference ' + seam
+  ].join('\n');
+  console.log(report.textContent);
+</script>
+</html>

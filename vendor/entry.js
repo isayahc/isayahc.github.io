@@ -1,3 +1,13 @@
-export { CanvasTexture,PlaneGeometry,Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshBasicMaterial,Group,Vector3,PMREMGenerator,DirectionalLight,HemisphereLight,PCFShadowMap,BoxGeometry,CylinderGeometry,TorusGeometry,Shape,Path,ExtrudeGeometry,TubeGeometry,CatmullRomCurve3,InstancedMesh,Object3D,ACESFilmicToneMapping,FogExp2 } from 'three'
-export {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-export {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+export {
+  ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, BufferAttribute,
+  BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry,
+  DirectionalLight, DoubleSide, EquirectangularReflectionMapping, ExtrudeGeometry,
+  Float32BufferAttribute, FogExp2, Group, HemisphereLight, IcosahedronGeometry,
+  InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points,
+  PointsMaterial, RepeatWrapping, Scene, Shape, SphereGeometry, Sprite,
+  SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, WebGLRenderer
+} from 'three';
+export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+export { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+export { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
