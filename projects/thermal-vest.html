@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f1f1ed">
+  <title>T–01 Thermal vest · Smart textiles | Mapped Assembly</title>
+  <meta name="description" content="Explore a heated vest in 3D. Cut a conductive thread, measure the effect and unpack the textile layers. A FormaRust study by Isayah Culbertson.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff742e' d='M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../textile/vest.css">
+  <script defer src="../vendor/cell-three.js"></script>
+  <script defer src="../textile/panel.js"></script>
+  <script defer src="../textile/vest.js"></script>
+  <script defer src="../textile/layers.js"></script>
+  <script defer src="../textile/studio.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="defs">
+    <symbol id="return" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 9.5a9 9 0 1 1 1.4 8"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="heat" viewBox="0 0 24 24"><path d="M6 3C0 10 11 14 5 21M13 3C7 10 18 14 12 21M20 3C14 10 25 14 19 21"/></symbol>
+    <symbol id="vest" viewBox="0 0 24 24"><path d="m4 4 5-2 3 5 3-5 5 2q-2 6 1 8v9H3v-9Q6 10 4 4ZM12 7v14"/></symbol>
+    <symbol id="stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3.3"/><circle cx="6" cy="18" r="3.3"/><path d="M8.4 8.4 21 21M8.4 15.6 21 3"/></symbol>
+    <symbol id="join" viewBox="0 0 24 24"><path d="m9 15 6-6M6 12l-2 2a4.2 4.2 0 0 0 6 6l4-4a4 4 0 0 0 0-6M18 12l2-2a4.2 4.2 0 0 0-6-6l-4 4a4 4 0 0 0 0 6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 14 8-14 8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="collapse" viewBox="0 0 24 24"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></symbol>
+    <symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="spin" viewBox="0 0 24 24"><path d="M10 17c-5-.5-9-2.5-9-5s5-5 11-5 11 2.3 11 5q0 3-6 4.5m-10-3 3 3.5-3.8 2.8"/></symbol>
+  </svg>
+  <header>
+    <a href="../index.html#projects" class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z"/></svg>
+      Mapped Assembly
+    </a>
+    <nav><a href="#study">How it works</a><a href="../index.html#projects"><svg><use href="#return"/></svg>Showcase</a></nav>
+  </header>
+  <main>
+    <div id="lab">
+      <section class="stage" id="stage" aria-label="Garment viewer">
+        <img id="poster" src="../images/thermal-vest.webp" alt="Quilted vest with two glowing chest heaters alongside a four-layer textile panel">
+        <canvas id="model" tabindex="0" aria-label="3D vest. Drag or use arrow keys to rotate. Use plus and minus to zoom."></canvas>
+        <div id="overlay" aria-hidden="true"></div>
+        <div class="playback">
+          <button type="button" id="run" aria-label="Pause simulation"><svg><use href="#pause"/></svg></button>
+          <time id="clock" aria-label="Simulation time">00:00</time>
+          <button type="button" id="speed" title="Change simulation speed">10×</button>
+          <button type="button" id="reset" title="Reset experiment" aria-label="Reset experiment"><svg><use href="#refresh"/></svg></button>
+        </div>
+        <button type="button" id="full" title="Fullscreen" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+        <div class="zoom model-only">
+          <button type="button" id="closer" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button type="button" id="away" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="center" aria-label="Recenter view" title="Recenter view"><svg><use href="#aim"/></svg></button>
+        </div>
+        <div class="lower model-only">
+          <div id="explode" hidden>
+            <label id="spacing">Spacing<input type="range" id="spread" min="0" max="100" value="100"></label>
+            <span id="pattern" hidden></span>
+            <button id="isolate" aria-pressed="false">Isolate heater</button>
+          </div>
+          <div class="modes" aria-label="Display mode" role="group">
+            <button data-view="heat" aria-pressed="true"><svg><use href="#heat"/></svg>Heat</button>
+            <button data-view="shell" aria-pressed="false"><svg><use href="#vest"/></svg>Shell</button>
+            <button data-view="layers" aria-pressed="false"><svg><use href="#stack"/></svg>Layers</button>
+          </div>
+        </div>
+        <div class="hint model-only"><svg><use href="#spin"/></svg>Drag to rotate</div>
+        <p id="fallback" hidden>Static preview · 3D requires WebGL 2</p>
+        <noscript>Enable JavaScript to run the model.</noscript>
+      </section>
+      <section class="controls" aria-labelledby="title">
+        <div class="intro">
+          <div class="kicker">T–01 <span>/</span> Smart textiles</div>
+          <h1 id="title">Thermal vest</h1>
+          <p>Cut a conductive thread. Watch one panel cool while the other two keep heating.</p>
+        </div>
+        <div class="panels">
+          <div class="row"><h2>Heater zones</h2><button id="supply" role="switch" aria-checked="true" aria-label="Heater power"><span>Power on</span><i></i></button></div>
+          <div id="zones" role="group" aria-label="Select a heater zone">
+            <button aria-pressed="true"><span>Left chest</span><strong>32.0°</strong><small>6.97 W</small></button>
+            <button aria-pressed="false"><span>Right chest</span><strong>32.0°</strong><small>6.97 W</small></button>
+            <button aria-pressed="false"><span>Back</span><strong>33.0°</strong><small>10.41 W</small></button>
+          </div>
+          <button id="cut" class="action"><svg><use href="#scissors"/></svg><span>Cut left chest thread</span></button>
+          <div id="notice" role="status" class="sr"></div>
+        </div>
+        <div class="settings">
+          <label>Target temperature<output for="goal">36 °C</output><input id="goal" type="range" min="28" max="42" value="36"></label>
+          <label>Outside air<output for="air">−5 °C</output><input id="air" type="range" min="-15" max="20" value="-5"></label>
+        </div>
+        <div class="plot">
+          <div class="row"><h2 id="reading">Left chest · °C</h2><span id="status">Heating</span></div>
+          <svg id="graph" viewBox="0 0 390 92" preserveAspectRatio="none" role="img" aria-label="Selected panel temperature over the last two simulated minutes. Dashed line shows target.">
+            <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+            <path d="M30 10h355M30 46h355M30 82h355" stroke="#e3e4e1" stroke-width="1"/>
+            <g><text x="0" y="14">45°</text><text x="0" y="50">25°</text><text x="0" y="86">5°</text></g>
+            <path id="setpoint" stroke="#787d7e" stroke-dasharray="4 4"/>
+            <path id="area" fill="url(#fade)"/>
+            <path id="line" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle id="now" r="4" fill="currentColor"/>
+          </svg>
+          <div class="row axis"><span>−2 min</span><span>– – Target</span><span>Now</span></div>
+        </div>
+        <div class="stats">
+          <div><span>Total draw</span><strong id="draw">24.35 W</strong></div>
+          <div><span>Battery left</span><strong id="pack">37.00 Wh</strong></div>
+          <button id="csv" title="Download simulation data"><svg><use href="#download"/></svg>CSV</button>
+        </div>
+        <p id="error" hidden>The simulation needs a browser with WebAssembly enabled.</p>
+      </section>
+    </div>
+    <section id="study">
+      <div class="kicker">Inside the model</div>
+      <div class="notes">
+        <div>
+          <h2>What survives a broken thread?</h2>
+          <p>Each panel has its own path to the battery. Cut one and current stops there immediately. The fabric takes longer to cool because it stores heat.</p>
+          <p>Try it at −5 °C with the target at 36 °C. After two simulated minutes, cut the left chest thread. Total draw drops from <b>16.3 W to 11.9 W</b>. Thirty seconds later, the left panel reads about 29.6 °C. The others stay near 36 °C.</p>
+          <button class="action" id="trial">Run the 30-second test <svg><use href="#play"/></svg></button>
+        </div>
+        <div>
+          <h3>From flat pattern to power draw</h3>
+          <p><a href="https://github.com/Mapped-Assembly/FormaRust/tree/e86690be556897795a942e702d2e8e31220e3dee">FormaRust</a> generates the flat inserts. The conductor length and resistance per metre determine how much power each heater can draw at 7.4 V. The Rust model runs locally in WebAssembly.</p>
+          <table>
+            <thead><tr><th>Insert</th><th>Size in mm</th><th>Trace</th><th>Resistance</th></tr></thead>
+            <tbody><tr><th>Chest × 2</th><td>120 × 160</td><td>854 mm</td><td>7.86 Ω</td></tr><tr><th>Back</th><td>200 × 160</td><td>1,494 mm</td><td>5.26 Ω</td></tr></tbody>
+          </table>
+          <button id="cad" class="action"><svg><use href="#download"/></svg>Download insert CAD · STEP + JSON</button>
+        </div>
+      </div>
+      <details>
+        <summary>Model assumptions and limits</summary>
+        <p>The three readings are simulated panel averages. The glow illustrates those readings. It cannot show local hot spots or predict skin temperature. The vest shape, layer spacing and thread thickness are illustrative. The CAD files cover the flat inserts only.</p>
+        <p>Each panel exchanges heat with outdoor air and a fixed 30 °C inner layer. The model assumes 920 J/(m²·K) of heat capacity, heat transfer coefficients of 4.8 and 5.8 W/(m²·K) respectively, and an ideal 37 Wh battery. Linear resistance is 9.2 Ω/m for the chest and 3.52 Ω/m for the back. These assumptions have no physical test data behind them. This study cannot establish product safety.</p>
+      </details>
+      <footer><span>Isayah Culbertson · Mapped Assembly</span><a href="smart-textile.html">Original wearable study ↗</a></footer>
+    </section>
+  </main>
+</body>
+</html>
