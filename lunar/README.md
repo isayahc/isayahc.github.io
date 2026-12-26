@@ -36,6 +36,8 @@ Gold, cyan and violet veins yield four, five and six pieces respectively. Loose 
 
 ## Inspecting the drone
 
+The homepage and Watch flight open in **Tracking**. The camera follows the drone through turns and holds the opening angle and distance. Choose **Camera → Auto orbit** to circle the drone. Leaving the game restores Tracking.
+
 Drag to orbit. Pinch to zoom or use the wheel in fullscreen. With the canvas focused, use the arrow keys to orbit, plus and minus to zoom, Space to pause, E to separate the assemblies and R to reset the camera. **Camera → Flight replay** opens the original 48-second inspection timeline with speed, pulses and range. Return to Tracking to resume the live view. **Explode → CAD files** downloads STEP solids, editable feature trees, the part manifest and the initial scene.
 
 ## Implementation

@@ -43,8 +43,7 @@
     }
     const follow=scene.quaternion.clone(), rotation=scene.quaternion.clone();
     const home={yaw:.416,pitch:.131,zoom:1,split:0,detail:0};
-    let tracking=false, lastOrbit=0, boarding=null;
-    let sweep=0, pullback=0;
+    let tracking=false, boarding=null;
     const shortest = x => Math.atan2(sin(x),cos(x));
     function liveCamera(state,game,blend){
       const aspect=w/h, mobile=clamp((1.23-aspect)*1.65,0,1);
@@ -60,34 +59,19 @@
         camera.updateProjectionMatrix();
         return;
       }
-      // A tracking camera has its own smooth angular response. It can pull
-      // back to reveal the route while keeping the drone in the frame.
+      // Tracking holds a fixed offset relative to the drone's smoothed
+      // attitude. Only the viewer's Auto orbit control advances the yaw.
       const page=!state.game, pose=page?state:home;
       const {yaw,pitch,zoom,split,detail=0}=pose;
       const auto=!page || state.tracking;
-      const t=game.elapsed;
-      const depart=clamp((t-.7)/6,0,1);
-      const wide=auto ? depart*depart*(3-2*depart) : 0;
-      // Keep a manual drag relative to the exact view the visitor grabbed.
-      // A camera preset eases out of the orbit using the shorter arc.
-      if(!page || !state.free) {
-        const phase=wide*(.158*t+.27*sin(t*.38));
-        const rate=!tracking || !page || state.instant ? 1 : 1-Math.exp(-8*(state.animationDt ?? .016));
-        sweep=shortest(sweep+shortest(phase-sweep)*rate);
-        pullback=lerp(pullback,wide,rate);
-      }
-      const theta=yaw+sweep;
-      let orbit=Math.atan2(-sin(theta),-cos(theta));
-      if(tracking && blend<1 && Math.abs(orbit-lastOrbit)>PI)orbit+=Math.sign(lastOrbit-orbit)*2*PI;
-      lastOrbit=orbit;
-      let pitchAngle=min(1.55,pitch+.099*split+mobile*.111*max(0,1-pitch*1.5)
-        +pullback*(.206+.153*sin(.28*t)));
-      let dist=lerp((10.94+pullback*(6.8+2.3*cos(.34*t)))*(1+split*(.438-.065*mobile)),3.91,detail)*zoom;
+      let orbit=shortest(yaw-PI);
+      let pitchAngle=min(1.55,pitch+.099*split+mobile*.111*max(0,1-pitch*1.5));
+      let dist=lerp(10.94*(1+split*(.438-.065*mobile)),3.91,detail)*zoom;
       let dx=lerp(.098,.078,mobile)*(1-split)*(1-detail);
       let dy=lerp(-.057,-.068,mobile)-.017*split;
       if(!page){dx*=.14;dy*=.14;}
       if(page || game.row[58]) {
-        boarding={orbit:shortest(orbit),pitchAngle,dist,dx,dy};
+        boarding={orbit,pitchAngle,dist,dx,dy};
       } else if(boarding) {
         ({orbit,pitchAngle,dist,dx,dy}=boarding);
       }
@@ -97,7 +81,7 @@
       if(!tracking || state.instant)follow.copy(game.attitude);
       else {
         const elapsed=auto ? state.dt : state.animationDt;
-        if(elapsed>0)follow.slerp(game.attitude,1-Math.exp(-elapsed*(auto?1.45:8)));
+        if(elapsed>0)follow.slerp(game.attitude,1-Math.exp(-elapsed*(auto?3.5:8)));
       }
       tracking=true;
       rotation.copy(game.attitude).slerp(follow,blend);

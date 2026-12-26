@@ -19,10 +19,11 @@
     side: { ...home, yaw: Math.PI / 2, pitch: .149, zoom: 1.125 },
     pod: { ...home, yaw: .348, pitch: .146, detail: 1 }
   };
-  const state = { ...home, travel: .428, split: 0 };
-  const target = { ...home, split: 0 };
+  const defaultView = 'track';
+  const state = { ...presets[defaultView], travel: .428, split: 0 };
+  const target = { ...presets[defaultView], split: 0 };
   let stage, width, height, active = false, visible = false;
-  let playing = !reduced.matches, view = 'track', raf = 0, last = 0;
+  let playing = !reduced.matches, view = defaultView, raf = 0, last = 0;
   let frames = 0, total = 0, inspected = false;
   function description(button, message) {
     button.title = message;
@@ -119,7 +120,8 @@
       if (host.classList.contains('full') && !startedFull) fullscreen();
       state.game = null;
       state.demo = null;
-      reflect();
+      target.split = 0;
+      select(defaultView);
     }
     if (active) resize();
     schedule();
@@ -185,7 +187,6 @@
     state.demo=view==='flight' ? null : miner.showcase(flying ? dt : 0);
     state.dt=flying ? dt : 0;
     state.tracking=view==='track';
-    state.free=view==='free';
     stage.draw(state);
     annotate();
     instruments();
@@ -354,7 +355,7 @@
       case 'arrowdown': target.pitch = Math.max(-.039, target.pitch - .1); freeView(); break;
       case '+': case '=': target.zoom = Math.max(.71, target.zoom - .09); break;
       case '-': target.zoom = Math.min(1.79, target.zoom + .09); break;
-      case 'r': target.split = 0; select('track'); break;
+      case 'r': target.split = 0; select(defaultView); break;
       case ' ': togglePlay(); break;
       case 'e': explode(); break;
       default: return;
@@ -388,7 +389,7 @@
       stage = L.stage(canvas);
       resize(1);
       state.demo=miner.showcase(0);
-      state.tracking=true;
+      state.tracking=view==='track';
       state.dt=0;
       stage.draw(state);
       find('.no-webgl').hidden = true;
