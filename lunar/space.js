@@ -164,20 +164,20 @@
     scene.add(planet);
     const north = new T.Vector3(), inverse = scene.quaternion.clone();
     let flying=false;
-    return (cam,game,mobile)=>{
+    return (cam,game,mobile,blend=0)=>{
       if(flying!==game){
         for(const layer of skyLayers)layer.g.setAttribute('position',game?layer.flight:layer.showcase);
         flying=game;
       }
       dome.position.copy(cam.position);
       stars.position.copy(cam.position);
-      const az=game ? .535 : .416+.314*(1-.33*mobile);
-      const el=game ? .29 : .001+.179*mobile;
+      const az=(game?PI:0)+.416+.314*(1-.33*mobile);
+      const el=.001+.179*mobile;
       planet.position.set(-sin(az)*cos(el),sin(el),-cos(az)*cos(el)).multiplyScalar(268).add(cam.position);
       // A billboard otherwise stays upright when the pilot rolls.
       north.set(0,1,0).applyQuaternion(inverse.copy(cam.quaternion).invert());
       planet.material.rotation = game ? Math.atan2(-north.x,north.y) : 0;
-      planet.scale.setScalar(game ? 235 : 127+mobile*45);
+      planet.scale.setScalar(game ? mix(174,127+mobile*45,blend) : 127+mobile*45);
     };
   }
   Object.assign(L,{space,reflections,glow,noise,texture,random});

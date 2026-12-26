@@ -18,7 +18,7 @@
     const attitude=identity.clone().fromArray(row,40);
     return {
       row, lens, attitude, inverse:attitude.clone().invert(), optics:lens[2]===0, range:row[50], speed: row[7], fuel: row[8], hull: row[9],
-      elapsed: row[10], quota: row[11], cargo: row[12], broken: row[13],
+      elapsed: row[10], manualTime: row[55], preview: 0, quota: row[11], cargo: row[12], broken: row[13],
       started: !!row[14], won: !!row[15], loss: row[16], heat: row[17],
       cooling: !!row[18], damage: row[19], pulse: row[20], tractor: !!row[21],
       braking: !!row[22], target: row[23], shots: row[27], jets: row.subarray(31,35),
@@ -106,6 +106,25 @@
     const open = () => !!game && sheet.hidden;
     const text = (s, v) => set(get(s), v);
 
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const automatic = get('#idle-auto');
+    const demoLens = [.8,.5,13.6,3.2,0];
+    let demo = null, idle = 0, watching = false, transition = 0;
+    automatic.checked = !reduced.matches;
+    reduced.addEventListener('change', () => { if(reduced.matches) automatic.checked=false; });
+    function showcase(dt) {
+      if(!demo)demo=decode(L.api.miner_showcase(),demoLens);
+      else if(dt>0)demo=decode(L.api.miner_roam(dt),demoLens);
+      return demo;
+    }
+    function blendCamera(amount) {
+      transition=reduced.matches ? Number(watching) : clamp(amount,0,1);
+      game.preview=transition*transition*(3-2*transition);
+      hud.classList.toggle('switching',!watching && transition>.025);
+    }
+
+    // Menu and camera interactions count as activity even without a burn.
+    hud.addEventListener('pointerdown',()=>{idle=0;},true);
     const locked = () => document.pointerLockElement === canvas;
     const viewButton = get('#view-miner');
     const pointerButton = get('#look-miner');
@@ -150,14 +169,14 @@
     pointerButton.addEventListener('click',toggleMouse);
     document.addEventListener('pointerlockchange',()=>{
       const was=hud.classList.contains('mouse-flight');
-      if(!open()&&locked()){release();return;}
+      if((!open()||watching)&&locked()){release();return;}
       pointer=null;
       syncMouse();
-      if(was&&!locked()&&mouseMode&&open())overlay(false);
+      if(was&&!watching&&!locked()&&mouseMode&&open())overlay(false);
     });
     document.addEventListener('pointerlockerror',syncMouse);
     document.addEventListener('mousemove',e=>{
-      if(!open()||!locked())return;
+      if(!open()||watching||!locked())return;
       // A pointer lock warp can report the distance back to a viewport edge.
       // Reject single warp events, never the sum of a real sweeping turn.
       if(Math.abs(e.movementX) > innerWidth*.48 || Math.abs(e.movementY) > innerHeight*.48)return;
@@ -216,9 +235,15 @@
       controls=[0,0]; pointer=null; queued=false;
       knob.style.transform='';
     }
-    function begin(sector) {
+    function begin(sector,join=false) {
       clear(); level=sector; ended=false; tally=0; zoom=sway=bob=0;
-      game=decode(L.api.miner_start(level),frustum());
+      const taking = join && !!demo;
+      game=decode(taking ? L.api.miner_handoff() : L.api.miner_start(level),frustum());
+      demo=null;
+      idle=0;
+      watching=false;
+      hud.classList.remove('watching');
+      blendCamera(taking ? 1 : 0);
       const bar=get('#flight-cargo');
       bar.hidden=!game.quota;
       if(game.quota)bar.setAttribute('aria-valuemax',game.quota);
@@ -238,6 +263,9 @@
     function exit() {
       if (!game) return;
       clear();
+      demo=!game.quota && !game.loss ? decode(L.api.miner_roam(0),demoLens) : null;
+      watching=false;
+      hud.classList.remove('watching','switching');
       game = null;
       release();
       host.classList.remove('mining');
@@ -246,10 +274,40 @@
       inert.clear();
       canvas.tabIndex = 0;
       switchMode(false);
-      launch.focus({ preventScroll: true });
+      const button = host.classList.contains('full') ? get('#full-pilot') : launch;
+      button.focus({ preventScroll: true });
+    }
+    function watch() {
+      if(!game || game.quota || game.loss || watching)return;
+      const paused=!sheet.hidden;
+      clear();
+      idle=0;
+      watching=true;
+      mouseMode=false;
+      if(optics)selectView();
+      release();
+      sheet.hidden=true;
+      hud.classList.add('watching');
+      hud.focus({preventScroll:true});
+      if(paused)switchMode(true);
+      schedule();
+    }
+    function takeControl(lockMouse=false) {
+      if(!watching)return;
+      watching=false;
+      idle=0;
+      game=decode(L.api.miner_handoff(),frustum());
+      blendCamera(transition);
+      hud.classList.remove('watching');
+      hud.focus({preventScroll:true});
+      mouseMode=lockMouse && screenLook();
+      if(mouseMode)capture();
+      schedule();
     }
     function overlay(complete) {
       if (!open()) return;
+      takeControl();
+      get('#watch-options').hidden=complete||!!game.quota;
       ended=complete;
       clear();
       sheet.hidden=false;
@@ -267,7 +325,7 @@
           best=max(Number(localStorage.getItem(key))||0,best);
           localStorage.setItem(key,String(best));
         } catch { /* Keep the score in the result even if storage is blocked. */ }
-        text('#run-result',game.cargo+' ore · '+game.broken+' asteroids · '+clock(game.elapsed)+' · Best haul '+best);
+        text('#run-result',game.cargo+' ore · '+game.broken+' asteroids · '+clock(game.manualTime)+' · Best haul '+best);
         tone(290,47,.61);
       }else if(game.loss){
         text('#run-result',game.cargo+' ore recovered. '+(game.loss===1?'Strafe past incoming rocks or break them before impact.':'Coast between burns and pull in loose ore with the tractor.'));
@@ -280,7 +338,7 @@
           if(!best||game.elapsed<best)localStorage.setItem(key,String(game.elapsed));
         } catch { /* Local storage is optional. */ }
         const result=best&&best>game.elapsed?'New best':game.cargo+' ore';
-        text('#run-result',result+' · '+game.broken+' asteroids · '+clock(game.elapsed));
+        text('#run-result',result+' · '+game.broken+' asteroids · '+clock(game.manualTime));
         [523,659,784,1046].forEach((n,i)=>tone(n,n,.39,.108*i));
       }else{
         text('#run-result',touch.matches
@@ -290,6 +348,7 @@
       resume.focus({preventScroll:true});
     }
     function continueRun(){
+      idle=0;
       if(game.loss)begin(level);
       else if(ended)begin(level+1);
       else {sheet.hidden=true;hud.focus({preventScroll:true});switchMode(true);}
@@ -316,26 +375,44 @@
       }
     }
 
-    launch.addEventListener('click', e => {
+    function launchFlight(e) {
       mouseMode=screenLook();
       optics=false;
       viewButton.title='Nose camera (V)';
       viewButton.setAttribute('aria-label',viewButton.title);
       viewButton.setAttribute('aria-pressed','false');
-      begin(3);
+      begin(3,true);
       if(e.isTrusted && e.detail)capture();
-    });
+    }
+    launch.addEventListener('click',launchFlight);
+    get('#full-pilot').addEventListener('click',launchFlight);
+    get('#take-miner').addEventListener('click',e=>takeControl(e.isTrusted && e.detail));
+    get('#watch-miner').addEventListener('click',watch);
+    get('#leave-watch').addEventListener('click',exit);
     get('#exit-miner').addEventListener('click', exit);
     get('#back-miner').addEventListener('click', exit);
     get('#reset-miner').addEventListener('click', () => {begin(level);capture();});
     get('#loop-miner').addEventListener('click', () => {begin(level===3||game.won&&level===2?0:3);capture();});
     pause.addEventListener('click', () => overlay(false));
     resume.addEventListener('click', () => {continueRun();capture();});
-    const loseFocus = () => { if (open() && !game.won) overlay(false); };
+    const loseFocus = () => { if (open() && !watching && !game.won) overlay(false); };
     window.addEventListener('blur', loseFocus);
     document.addEventListener('visibilitychange', () => { if (document.hidden) loseFocus(); });
     document.addEventListener('keydown', e => {
       if (!game || e.altKey || e.ctrlKey || e.metaKey) return;
+      if(open() && e.code==='KeyT' && !game.quota) {
+        e.preventDefault();
+        if(!e.repeat){
+          if(watching)takeControl(true);
+          else watch();
+        }
+        return;
+      }
+      if(open() && (keys.has(e.code)||['KeyM','KeyV'].includes(e.code))) {
+        if(e.code==='Space' && e.target.tagName==='BUTTON' && !e.target.dataset.held)return;
+        takeControl();
+        idle=0;
+      }
       if(open()&&['KeyM','KeyV','KeyG'].includes(e.code)) {
         e.preventDefault();
         if(e.repeat)return;
@@ -346,7 +423,7 @@
       }
       if (e.key === 'Tab') {
         if(locked()){mouseMode=false;release();}
-        const buttons = [...(open() ? hud : sheet).querySelectorAll('button')].filter(el => el.offsetWidth);
+        const buttons = [...(open() ? hud : sheet).querySelectorAll('button,input')].filter(el => el.offsetWidth);
         const i = buttons.indexOf(document.activeElement);
         e.preventDefault();
         buttons[(i + (e.shiftKey ? (i < 0 ? 0 : -1) : 1) + buttons.length) % buttons.length].focus();
@@ -404,6 +481,13 @@
       const b=canvas.getBoundingClientRect();
       return [clamp(2*(e.clientX-b.left)/b.width-1,-1,1),clamp(1-2*(e.clientY-b.top)/b.height,-1,1)];
     }
+    // A tap to leave the tracking camera should never discharge the cutter.
+    canvas.addEventListener('pointerdown',e=>{
+      if(!watching || !open() || e.button!==0)return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      takeControl(e.pointerType==='mouse');
+    },true);
     // Use mouse events for locked control. Some browsers omit PointerEvents under lock.
     canvas.addEventListener('mousedown',e=>{
       if(!open())return;
@@ -424,7 +508,8 @@
       schedule();
     });
     canvas.addEventListener('pointermove',e=>{
-      if(!open()||locked())return;
+      if(!open()||locked()||watching)return;
+      if(e.movementX||e.movementY)idle=0;
       if(!drag){
         if(e.pointerType==='mouse')pointer=screenPoint(e);
         return;
@@ -440,6 +525,17 @@
 
     function tick(dt) {
       if(!open())return game;
+      if(!watching) {
+        const active=held.size || touches.size || drag || steerId!==null || queued ||
+          mouseFire || mouseTractor || turn[0] || turn[1];
+        idle=active ? 0 : idle+dt;
+        if(!game.quota && automatic.checked && idle>=24)watch();
+      }
+      if(watching) {
+        game=decode(L.api.miner_roam(dt),frustum(dt));
+        blendCamera(transition+dt/1.2);
+        return game;
+      }
       const sign=(a,b)=>Number(down(a))-Number(down(b));
       const x=sign('KeyD','KeyA')+controls[0];
       const forward=sign('KeyW','KeyS')-controls[1];
@@ -459,6 +555,7 @@
         tx,ty,back,rise,pitch,roll,turn[0],turn[1],side);
       turn=[0,0];
       game=decode(result,lens);
+      blendCamera((flags&1)||optics ? 0 : transition-dt*(idle ? 1 : 2.5));
       game.cursor=cursor;
       if(game.shots!==before.shots) {
         if(pressed)drag.fired=true;
@@ -534,11 +631,12 @@
     }
 
     function display(view,width,height){
+      if(watching)return;
       guides(width,height);
       radar(map,game);
       set(objective,game.quota?'Collect '+game.quota+' ore':game.cargo+' ore');
       text('#ore-count',game.quota?game.cargo+'/'+game.quota:game.broken+' mined');
-      text('.flight-clock',clock(game.elapsed));
+      text('.flight-clock',clock(game.manualTime));
       if(game.quota){
         get('#flight-cargo').setAttribute('aria-valuenow',game.cargo);
         get('#flight-cargo i').style.transform='scaleX('+game.cargo/game.quota+')';
@@ -581,11 +679,12 @@
         game.braking?'Braking':game.tractor&&close?'Collecting ore':
         game.loose&&close?(touch.matches?'Hold Tractor to collect':'Hold Shift to collect'):
         game.loose?'Fly within 16 m of ore':
-        !game.started||game.elapsed<3?(locked()?'Mouse to steer · Click to fire':touch.matches?'Drag to turn · Tap to fire':'Drag to turn · Click to fire'):
+        !game.started||game.manualTime<3?(locked()?'Mouse to steer · Click to fire':touch.matches?'Drag to turn · Tap to fire':'Drag to turn · Click to fire'):
         game.tractor?'Tractor active · 16 m':'';
-      text('#miner-tip',tip);
+      const warning=!game.quota && automatic.checked && idle>=20;
+      text('#miner-tip',warning ? 'Autopilot in '+Math.ceil(24-idle)+' s' : tip);
     }
-    return {tick,display,exit,open,get active(){return !!game;}};
+    return {showcase,tick,display,exit,open,get active(){return !!game;}};
   }
   L.miner=miner;
 })(window.Lunar,window.Cell3D);

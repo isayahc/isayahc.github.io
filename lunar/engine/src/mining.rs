@@ -1,10 +1,12 @@
 //! A local inertial frame in the asteroid belt. The browser supplies controls and
 //! the chase camera's frustum. All target selection, impacts and cargo are here.
+mod autopilot;
 use super::{
     attitude::Attitude,
     belt::{Belt, Rock, COUNT as ROCKS, VIEW},
     Point, POD_X, ZERO,
 };
+use autopilot::Guidance;
 
 const DT: f64 = 1. / 120.;
 const JET: f64 = 690.;
@@ -17,7 +19,7 @@ const QUOTAS: [u32; 4] = [12, 18, 26, 0]; // The last mode has no cargo limit.
 
 const ORE: usize = 80;
 const BURSTS: usize = 12;
-pub const LAYOUT: [usize; 4] = [55, ROCKS, ORE, BURSTS];
+pub const LAYOUT: [usize; 4] = [59, ROCKS, ORE, BURSTS];
 pub const ROW: usize = LAYOUT[0] + 10 * ROCKS + 6 * (ORE + BURSTS);
 fn sub(a: Point, b: Point) -> Point {
     std::array::from_fn(|i| a[i] - b[i])
@@ -95,6 +97,7 @@ pub struct Game {
     v: Point,
     pub attitude: Attitude,
     belt: Belt,
+    guide: Guidance,
     pub lever: f64,
     jets: [f64; 4],
     fuel: f64,
@@ -132,6 +135,7 @@ impl Game {
             v: ZERO,
             attitude: Attitude::default(),
             belt: Belt::default(),
+            guide: Guidance::default(),
             lever: POD_X,
             jets: [0.; 4],
             fuel: TANK,
@@ -201,7 +205,9 @@ impl Game {
         } else {
             1.
         };
-        self.fuel = (self.fuel - cost).max(0.);
+        if !self.guide.active {
+            self.fuel = (self.fuel - cost).max(0.);
+        }
         self.jets = [up, -right, forward * 0.5, forward * 0.5].map(|f| f * duty * 240. / JET);
         let acceleration = self.world([right, up, forward]).map(|f| f * duty / mass);
         self.p = add(add(self.p, self.v, DT), acceleration, 0.5 * DT * DT);
@@ -254,7 +260,10 @@ impl Game {
     }
     fn crack(&mut self, i: usize) {
         let rock = self.rocks[i];
-        self.killed += 1;
+        if !self.guide.active {
+            self.killed += 1;
+        }
+        self.record_seam(rock);
         self.burst(rock.p, rock.r, rock.kind);
 
         for n in 0..(4 + rock.kind) {
@@ -272,7 +281,10 @@ impl Game {
         }
     }
     fn pulse(&mut self) {
-        self.shots += 1;
+        if !self.guide.active {
+            self.shots += 1;
+        }
+        self.pulse_delay();
         self.impact = add(self.p, self.aim, 1.);
         self.cooldown = 0.158;
         self.heat = (self.heat + 0.111).min(1.);
@@ -296,16 +308,17 @@ impl Game {
             rock.p = add(rock.p, rock.v, DT);
             rock.flash = (rock.flash - DT).max(0.);
             let offset = sub(self.p, rock.p);
-            let d = norm(offset);
-            if d > rock.r + 1.95 {
+            let distance2 = dot(offset, offset);
+            if distance2 > (rock.r + 1.95).powi(2) {
                 continue;
             }
+            let d = distance2.sqrt();
             let n = offset.map(|v| v / d.max(0.00001));
             let impact = dot(sub(self.v, rock.v), n);
             self.p = add(rock.p, n, rock.r + 1.955);
             if impact < 0. {
                 self.v = add(self.v, n, -1.48 * impact);
-                if self.damage <= 0. && impact < -1.1 {
+                if !self.guide.active && self.damage <= 0. && impact < -1.1 {
                     self.hull = self.hull.saturating_sub(1);
                     self.damage = 1.6;
                 }
@@ -337,7 +350,9 @@ impl Game {
             d.ttl = (d.ttl - DT).max(0.);
             if norm(sub(self.p, d.p)) <= 1.9 {
                 d.ttl = 0.;
-                self.cargo += 1;
+                if !self.guide.active {
+                    self.cargo += 1;
+                }
                 self.picked = 0.62;
                 if self.quota > 0 && self.cargo >= self.quota {
                     break;
@@ -366,6 +381,9 @@ impl Game {
             return;
         }
         self.elapsed += 1;
+        if !self.guide.active {
+            self.guide.manual_ticks += 1;
+        }
         self.damage = (self.damage - DT).max(0.);
         self.picked = (self.picked - DT).max(0.);
         self.tractor = input.tractor;
@@ -391,6 +409,7 @@ impl Game {
         }
     }
     pub fn advance(&mut self, dt: f64, input: Input) {
+        self.handoff();
         if !self.over() && input.look != [0.; 2] {
             self.armed = true;
             self.attitude.steer(input.look);
@@ -470,6 +489,12 @@ impl Game {
         self.values[47..50].copy_from_slice(&relative_v);
         self.values[50..52].copy_from_slice(&[RANGE, LASER]);
         self.values[52..55].copy_from_slice(&self.attitude.torque);
+        self.values[55..59].copy_from_slice(&[
+            self.guide.manual_ticks as f64 * DT,
+            self.guide.ticks as f64 * DT,
+            VIEW,
+            flag(self.guide.active),
+        ]);
         let mut k = LAYOUT[0];
         for r in &self.rocks {
             let [x, y, z] = sub(r.p, self.p);

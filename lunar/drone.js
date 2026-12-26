@@ -415,7 +415,7 @@
     }
     const status = { speed: 0, range: 0, shots: 0 };
     function pose(time, split, game, tour) {
-      const ptr = game ? api.miner_pose() : api.frame_at(time, split);
+      const ptr = game ? api.miner_inspect(split) : api.frame_at(time, split);
       if (!ptr) throw new Error('Invalid MA-07 flight pose');
       const rows = new Float64Array(api.memory.buffer, ptr, output);
       for (let i = 0; i < links.length; i++) {

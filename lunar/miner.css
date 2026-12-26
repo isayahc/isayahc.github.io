@@ -391,3 +391,46 @@ body:has(#lunar.mining) { overflow: hidden }
   .flight-keys { gap: 2px }
   .run-name > div:first-child { letter-spacing: .04em; font-size: 9px }
 }
+
+/* Keep the view clear while the drone flies itself. */
+#watch-strip { display: none }
+#mining-hud.watching > :not(#watch-strip) { display: none }
+#lunar.mining:has(.watching) .viewport { cursor: pointer }
+#mining-hud.switching :is(#sight,#lock,#velocity-vector,#ore-guide,#launch-guide) { visibility: hidden }
+#mining-hud.watching #watch-strip {
+  position: absolute;
+  inset: auto 0 max(env(safe-area-inset-bottom), 5%) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#watch-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+  font: 600 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  text-shadow: 0 1px 6px #000;
+}
+#watch-strip .flight-live { background: var(--aqua) }
+#lunar #mining-hud #take-miner { color: #0d111a; background: var(--signal); border-color: transparent }
+#lunar #mining-hud #take-miner:hover { background: #ff9b62 }
+#watch-options:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap }
+#watch-options label { display: flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer }
+#watch-options input { width: 16px; height: 16px; accent-color: var(--signal) }
+
+#lunar #full-pilot { width: 44px; padding: 0; justify-content: center; background: var(--signal); color: #0b101b }
+#lunar:not(.full) #full-pilot { display: none }
+#lunar #mining-hud #watch-full { width: 44px; padding: 0 }
+#watch-full svg { width: 19px; height: 19px }
+#watch-miner span { font: 12px var(--mono); border: 1px solid #ffffff55; border-radius: 4px; padding: 2px 4px }
+@media (any-pointer: coarse), (max-width: 450px) {
+  #watch-miner span, #lunar.full #camera span { display: none }
+}
+@media (max-width: 400px) {
+  #watch-strip span { width: 100%; justify-content: center; margin: 0 }
+}

@@ -41,27 +41,98 @@
       const x = Math.round(w * ratio), y = Math.round(h * ratio);
       if (canvas.width !== x || canvas.height !== y) renderer.setSize(x, y, false);
     }
-    function draw(state) {
-      const { travel, yaw, pitch, split, zoom, detail = 0 } = state;
-      const game = state.game;
-      const ptr = game ? 0 : L.api.miner_tour(travel);
-      const tour = ptr ? new Float64Array(L.api.memory.buffer, ptr, 10).slice() : null;
-
-      drone.pose(travel, split, game, tour);
-      mine.draw(game, !split && !detail ? tour : null, game ? game.elapsed : travel);
-      drone.hull.frame.visible = !game || !game.optics;
-      if (game) {
-        const [tx,ty,back,rise,side] = game.lens;
-        camera.clearViewOffset();
-        camera.aspect=tx/ty;
-        camera.fov=360/PI*Math.atan(ty);
-        camera.quaternion.copy(game.attitude);
-        camera.position.set(side,rise,back).applyQuaternion(camera.quaternion);
+    const follow=scene.quaternion.clone(), rotation=scene.quaternion.clone();
+    const home={yaw:.416,pitch:.131,zoom:1,split:0,detail:0};
+    let tracking=false, lastOrbit=0, boarding=null;
+    let sweep=0, pullback=0;
+    const shortest = x => Math.atan2(sin(x),cos(x));
+    function liveCamera(state,game,blend){
+      const aspect=w/h, mobile=clamp((1.23-aspect)*1.65,0,1);
+      const [tx,ty,back,rise,side]=game.lens;
+      camera.clearViewOffset();
+      camera.aspect=tx/ty;
+      camera.fov=360/PI*Math.atan(ty);
+      camera.quaternion.copy(game.attitude);
+      camera.position.set(side,rise,back).applyQuaternion(game.attitude);
+      if(!blend){
+        tracking=false;
+        boarding=null;
         camera.updateProjectionMatrix();
-        background(camera,true,0);
+        return;
+      }
+      // A tracking camera has its own smooth angular response. It can pull
+      // back to reveal the route while keeping the drone in the frame.
+      const page=!state.game, pose=page?state:home;
+      const {yaw,pitch,zoom,split,detail=0}=pose;
+      const auto=!page || state.tracking;
+      const t=game.elapsed;
+      const depart=clamp((t-.7)/6,0,1);
+      const wide=auto ? depart*depart*(3-2*depart) : 0;
+      // Keep a manual drag relative to the exact view the visitor grabbed.
+      // A camera preset eases out of the orbit using the shorter arc.
+      if(!page || !state.free) {
+        const phase=wide*(.158*t+.27*sin(t*.38));
+        const rate=!tracking || !page || state.instant ? 1 : 1-Math.exp(-8*(state.animationDt ?? .016));
+        sweep=shortest(sweep+shortest(phase-sweep)*rate);
+        pullback=lerp(pullback,wide,rate);
+      }
+      const theta=yaw+sweep;
+      let orbit=Math.atan2(-sin(theta),-cos(theta));
+      if(tracking && blend<1 && Math.abs(orbit-lastOrbit)>PI)orbit+=Math.sign(lastOrbit-orbit)*2*PI;
+      lastOrbit=orbit;
+      let pitchAngle=min(1.55,pitch+.099*split+mobile*.111*max(0,1-pitch*1.5)
+        +pullback*(.206+.153*sin(.28*t)));
+      let dist=lerp((10.94+pullback*(6.8+2.3*cos(.34*t)))*(1+split*(.438-.065*mobile)),3.91,detail)*zoom;
+      let dx=lerp(.098,.078,mobile)*(1-split)*(1-detail);
+      let dy=lerp(-.057,-.068,mobile)-.017*split;
+      if(!page){dx*=.14;dy*=.14;}
+      if(page || game.row[58]) {
+        boarding={orbit:shortest(orbit),pitchAngle,dist,dx,dy};
+      } else if(boarding) {
+        ({orbit,pitchAngle,dist,dx,dy}=boarding);
+      }
+      const d=lerp(Math.hypot(side,back,rise),dist,blend);
+      const el=lerp(Math.atan2(rise,Math.hypot(side,back)),pitchAngle,blend);
+      const az=lerp(Math.atan2(side,back),orbit,blend);
+      if(!tracking || state.instant)follow.copy(game.attitude);
+      else {
+        const elapsed=auto ? state.dt : state.animationDt;
+        if(elapsed>0)follow.slerp(game.attitude,1-Math.exp(-elapsed*(auto?1.45:8)));
+      }
+      tracking=true;
+      rotation.copy(game.attitude).slerp(follow,blend);
+      camera.position.set(d*sin(az)*cos(el),d*sin(el),d*cos(az)*cos(el)).applyQuaternion(rotation);
+      camera.up.set(0,1,0).applyQuaternion(rotation);
+      target.set(side*(1-blend),lerp(rise,.14*split,blend),0).applyQuaternion(rotation);
+      if(detail)target.lerp(drone.hull.optics.getWorldPosition(new T.Vector3()),detail*blend);
+      camera.lookAt(target);
+      const scale=max(1,(1.69-.12*mobile)/aspect);
+      camera.fov=360/PI*Math.atan(lerp(ty,.3057*scale,blend));
+      camera.setViewOffset(w,h,-w*dx*blend,-h*dy*blend,w,h);
+      camera.updateProjectionMatrix();
+    }
+    function draw(state) {
+      const {travel,yaw,pitch,zoom,detail=0}=state;
+      const split=state.game?0:state.split;
+      const game=state.game||state.demo;
+      const ptr=game?0:L.api.miner_tour(travel);
+      const tour=ptr?new Float64Array(L.api.memory.buffer,ptr,10).slice():null;
+      drone.pose(travel,split,game,tour);
+      drone.hull.frame.visible=!game||!game.optics;
+      if(game){
+        const blend=state.game?game.preview:1;
+        liveCamera(state,game,blend);
+        camera.updateMatrixWorld();
+        mine.draw(game,null,game.elapsed,camera,blend,split);
+        background(camera,true,clamp((1.23-w/h)*1.65,0,1),blend);
         renderer.render(scene,camera);
         return;
       }
+      tracking=false;
+      boarding=null;
+      camera.up.set(0,1,0);
+      mine.draw(null,!split&&!detail?tour:null,travel,camera);
+
       const aspect = w / h;
       const mobile = clamp((1.23 - aspect) * 1.65, 0, 1);
       const t = travel / 6;

@@ -86,7 +86,40 @@
   reset();
   fly(8,{flags:1,lens:[.82,.59,0,0]});
   check(state[13]===1,'nose camera sight');
-  report.textContent='PASS — showcase, free flight, sight, breakup, tractor range, cargo mass, ' +
+  // Observe new arrivals as the streamed window crosses several boundaries.
+  let demo=read(api.miner_showcase(),rows);
+  let previous=new Map(), arrivals=0, mined=false;
+  for(let frame=0;frame<=250;frame++) {
+    if(frame)demo=read(api.miner_roam(.1),rows);
+    mined ||= demo[35]>0;
+    const current=new Map();
+    for(let j=offset;j<offset+rocks*10;j+=10) {
+      if(!demo[j+4])continue;
+      const spin=demo[j+9],radius=demo[j+3];
+      if(previous.has(spin)){
+        check(previous.get(spin)===radius,'asteroid changed radius');
+      } else if(frame) {
+        const distance=Math.hypot(demo[j],demo[j+1],demo[j+2]);
+        check(distance>demo[57]-2,'asteroid appeared within the visible belt');
+        arrivals++;
+      }
+      current.set(spin,radius);
+    }
+    previous=current;
+  }
+  check(arrivals>100 && demo[57]===220,'streaming horizon');
+  check(mined && Math.hypot(...demo.slice(0,3))>60 && demo[58],'autonomous mining');
+  check(demo[8]===1 && demo[9]===4 && !(demo[12]||demo[13]||demo[27]||demo[55]),'pilot resources');
+  const join=read(api.miner_handoff(),rows);
+  check(!join[58] && demo.every((v,i)=> !(i<10 || (i>=40 && i<47) || i>=offset) || v===join[i]),
+    'position, velocity, attitude or belt reset during takeover');
+  read(api.miner_inspect(1),size);
+  fly(5,{forward:1});
+  check(state[55]===.5 && state[8]<1,'manual flight after watching');
+  reset(0);
+  const sector=read(api.miner_roam(.2),rows);
+  check(!sector[58] && !sector[10],'guidance activated during a timed sector');
+  report.textContent='PASS — autopilot, horizon, live handoff, showcase, free flight, sight, breakup, tractor range, cargo mass, ' +
     'coasting half turn, powered brake, frame rate, pitch and roll, nose camera, ' +
     'three sector starts at both aspect ratios.';
 </script>

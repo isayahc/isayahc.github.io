@@ -212,10 +212,13 @@ impl Drone {
     }
 
     pub fn pilot_pose(&mut self) -> Result<(), Error> {
+        self.assembly_pose(0.)
+    }
+    pub fn assembly_pose(&mut self, split: f64) -> Result<(), Error> {
         let g = &self.mission;
         let [x, _, f] = g.attitude.local(g.aim);
         let local = (-x).atan2(f - 0.19);
-        self.pose(g.p, g.attitude.frame_angles(), local, 0.)?;
+        self.pose(g.p, g.attitude.frame_angles(), local * (1. - split), split)?;
         // The render frame follows the vehicle on all three axes.
         self.data[1] = 0.;
         self.data[OUTPUT - 3] -= self.mission.p[1];
@@ -253,6 +256,44 @@ pub extern "C" fn miner_pose() -> *const f64 {
             return std::ptr::null();
         }
         d.data.as_ptr()
+    })
+}
+#[no_mangle]
+pub extern "C" fn miner_inspect(split: f64) -> *const f64 {
+    VEHICLE.with(|d| {
+        let mut d = d.borrow_mut();
+        if !(0.0..=1.0).contains(&split) || d.assembly_pose(split).is_err() {
+            return std::ptr::null();
+        }
+        d.data.as_ptr()
+    })
+}
+#[no_mangle]
+pub extern "C" fn miner_showcase() -> *const f64 {
+    VEHICLE.with(|d| {
+        let mut d = d.borrow_mut();
+        d.start(3);
+        d.mission.launch_showcase();
+        d.mission.report()
+    })
+}
+#[no_mangle]
+pub extern "C" fn miner_roam(dt: f64) -> *const f64 {
+    if !dt.is_finite() {
+        return std::ptr::null();
+    }
+    VEHICLE.with(|d| {
+        let mut d = d.borrow_mut();
+        d.mission.roam(dt);
+        d.mission.report()
+    })
+}
+#[no_mangle]
+pub extern "C" fn miner_handoff() -> *const f64 {
+    VEHICLE.with(|d| {
+        let mut d = d.borrow_mut();
+        d.mission.handoff();
+        d.mission.report()
     })
 }
 #[no_mangle]

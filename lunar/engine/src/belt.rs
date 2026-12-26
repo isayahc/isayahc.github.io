@@ -4,7 +4,8 @@ use super::{Point, TAU};
 use std::collections::BTreeMap;
 
 const CELL: f64 = 56.;
-const CUBE: usize = 125;
+const RADIUS: i32 = 4;
+const CUBE: usize = ((2 * RADIUS + 1) as usize).pow(3);
 const DRIFT: [Point; 2] = [[0.13, -0.06, 0.22], [-0.16, 0.1, -0.17]];
 // The launch pocket has clear space for the first burn, with bodies on all sides.
 const NEAR: [[f64; 4]; 16] = [
@@ -26,8 +27,8 @@ const NEAR: [[f64; 4]; 16] = [
     [44., 20., 20., 6.5],
 ];
 pub const COUNT: usize = NEAR.len() + 2 * CUBE;
-pub const VIEW: f64 = 110.;
-type Address = [i32; 4];
+pub const VIEW: f64 = 220.;
+pub(crate) type Address = [i32; 4];
 
 #[derive(Clone, Copy, Default)]
 pub struct Rock {
@@ -40,9 +41,21 @@ pub struct Rock {
     pub flash: f64,
     pub spin: f64,
     pub shape: u8,
-    key: Address,
+    pub(crate) key: Address,
 }
 
+impl Rock {
+    pub fn opening_seam(&mut self) {
+        self.p = [3.02, -0.4, -3.16];
+        self.v = [0.17, -0.06, -0.25];
+        self.r = 0.87;
+        self.hp = 4;
+        self.max_hp = 4;
+        self.kind = 0;
+        self.shape = 0;
+        self.spin = 1.17;
+    }
+}
 #[derive(Default)]
 pub struct Belt {
     cells: [Option<[i32; 3]>; 2],
@@ -115,9 +128,9 @@ impl Belt {
             self.cells[layer] = Some(cell);
             let [x, y, z] = cell;
             let mut slot = NEAR.len() + layer * CUBE;
-            for a in x - 2..=x + 2 {
-                for b in y - 2..=y + 2 {
-                    for c in z - 2..=z + 2 {
+            for a in x - RADIUS..=x + RADIUS {
+                for b in y - RADIUS..=y + RADIUS {
+                    for c in z - RADIUS..=z + RADIUS {
                         let key = [layer as i32, a, b, c];
                         let mut rock = generate(key, sector, time);
                         if let Some(&(hp, hit)) = self.scars.get(&key) {
@@ -135,6 +148,11 @@ impl Belt {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn horizon_fits_inside_loaded_cells_in_all_directions() {
+        let earliest = (RADIUS as f64 + 0.5 - 0.405) * CELL;
+        assert!(earliest > VIEW + 8.);
+    }
     #[test]
     fn revisiting_a_cell_restores_its_trajectory_damage_and_depletion() {
         let mut belt = Belt::default();

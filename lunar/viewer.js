@@ -36,7 +36,7 @@
     const analyzing = view === 'flight';
     host.classList.toggle('flight', analyzing);
     find('.flight-line').hidden = !analyzing;
-    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Flight data' : 'FormaRust · WASM';
+    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Flight replay' : playing ? 'FormaRust · Autopilot' : 'FormaRust · Paused';
     find('#cad-parts').hidden = !target.split;
     for (const button of options.children) {
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
@@ -108,7 +108,9 @@
     if (!raf && active && visible && !document.hidden) raf = requestAnimationFrame(tick);
   }
   let startedFull = false;
-  find('#play-miner').addEventListener('click', () => { startedFull = host.classList.contains('full'); });
+  for (const id of ['#play-miner','#full-pilot']) {
+    find(id).addEventListener('click', () => { startedFull = host.classList.contains('full'); });
+  }
   const miner = L.miner(host, canvas, enabled => {
     menu(false);
     cancelAnimationFrame(raf);
@@ -116,6 +118,7 @@
     if (!enabled) {
       if (host.classList.contains('full') && !startedFull) fullscreen();
       state.game = null;
+      state.demo = null;
       reflect();
     }
     if (active) resize();
@@ -134,7 +137,10 @@
     if (!active || !visible || document.hidden) { last = 0; return; }
     const elapsed = last ? (now - last) / 1000 : 0;
     const dt = clamp(elapsed, 0, .086);
+    state.animationDt=Math.max(.016,dt);
+    state.instant=reduced.matches;
     if (miner.active) {
+      state.dt=dt;
       const game = miner.tick(Math.min(elapsed, .25));
       if (elapsed > .046 && stage.quality > .65 && miner.open()) {
         // Keep the HUD at native pixel density when reducing only the 3D resolution.
@@ -176,6 +182,10 @@
         moving = true;
       }
     }
+    state.demo=view==='flight' ? null : miner.showcase(flying ? dt : 0);
+    state.dt=flying ? dt : 0;
+    state.tracking=view==='track';
+    state.free=view==='free';
     stage.draw(state);
     annotate();
     instruments();
@@ -234,6 +244,7 @@
     host.classList.toggle('full', on);
     description(full, on ? 'Exit full screen' : 'Full screen');
     description(find('#game-full'), on ? 'Exit full screen' : 'Full screen');
+    description(find('#watch-full'), on ? 'Exit full screen' : 'Full screen');
     if (active) resize();
   }
   async function fullscreen() {
@@ -260,6 +271,7 @@
   run.addEventListener('click', togglePlay);
   split.addEventListener('click', explode);
   full.addEventListener('click', fullscreen);
+  find('#watch-full').addEventListener('click', () => find('#game-full').click());
   find('#game-full').addEventListener('click', () => {
     fullscreen();
     find('#mining-hud').focus({ preventScroll: true });
@@ -375,6 +387,9 @@
     try {
       stage = L.stage(canvas);
       resize(1);
+      state.demo=miner.showcase(0);
+      state.tracking=true;
+      state.dt=0;
       stage.draw(state);
       find('.no-webgl').hidden = true;
       active = true;

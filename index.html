@@ -56,7 +56,7 @@
           <div class="launch-row">
             <button id="play-miner" type="button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
-              Play Space Miner
+              Take control
             </button>
             <a href="#projects" class="explore">
               Explore work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
@@ -71,6 +71,9 @@
           </label>
           <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c-4.2-.5-7-2.4-7-5 0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.1-2.7 3.9-6.5 4.6M7 14l3 3-3 3"/></svg>Drag to orbit</div>
           <div class="tools" role="group" aria-label="Drone controls">
+            <button class="key" id="full-pilot" type="button" title="Take control" aria-label="Take control">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
+            </button>
             <button class="key" id="run" type="button" title="Pause" aria-label="Pause">
               <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>
               <svg class="start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></svg>
@@ -84,7 +87,7 @@
                 <button data-view="track" aria-pressed="true">Tracking</button>
                 <button data-view="orbit" aria-pressed="false">Auto orbit</button>
                 <button data-view="side" aria-pressed="false">Side profile</button>
-                <button data-view="flight" aria-pressed="false">Flight data</button>
+                <button data-view="flight" aria-pressed="false">Flight replay</button>
                 <button data-view="top" aria-pressed="false">Overhead</button>
                 <button data-view="pod" aria-pressed="false">Sensor close-up</button>
               </div>
@@ -102,6 +105,15 @@
         <p class="no-webgl" hidden>3D view unavailable. Showing a still from the scene.</p>
       </div>
       <div id="mining-hud" hidden role="dialog" aria-modal="true" aria-label="Space Miner" aria-describedby="mining-help" tabindex="-1">
+        <div id="watch-strip">
+          <span><i class="flight-live"></i>Autopilot</span>
+          <button type="button" id="take-miner" title="Take control (T)">Take control</button>
+          <button type="button" id="leave-watch">Exit</button>
+          <button type="button" id="watch-full" aria-label="Full screen" title="Full screen">
+            <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+            <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+          </button>
+        </div>
         <div class="flight-bar">
           <div class="run-name">
             <div><span class="flight-live"></span>Space Miner <span class="flight-sector"></span></div>
@@ -188,6 +200,10 @@
             <div class="run-actions">
               <button type="button" id="continue-miner">Resume</button>
               <button type="button" id="reset-miner">Restart</button>
+            </div>
+            <div id="watch-options" hidden>
+              <button type="button" id="watch-miner" title="Watch the drone fly (T)">Watch flight <span aria-hidden="true">T</span></button>
+              <label><input id="idle-auto" type="checkbox" checked> Autopilot after 24 s idle</label>
             </div>
             <div class="run-links">
               <button type="button" id="loop-miner">Free flight</button>
