@@ -14,6 +14,7 @@ SCRIPTS = (
     "../textile/vest.js",
     "../textile/layers.js",
     "../textile/studio.js",
+    "../project.js",
 )
 DEFERRED = re.compile(r'<script\s+defer\s+src="([^"]+)"\s*>\s*</script>')
 
@@ -55,6 +56,10 @@ def export() -> str:
     css = replace_one(css, font, data_uri(ROOT / "textile" / font, "font/woff"))
     html = replace_one(html, '<link rel="stylesheet" href="../textile/vest.css">',
                        f"<style>\n{css}\n</style>")
+    nav = read(ROOT / "project.css").replace("lunar/type/SpaceGrotesk-Bold.woff",
+                                             data_uri(ROOT / "textile" / font, "font/woff"))
+    html = replace_one(html, '<link rel="stylesheet" href="../project.css">',
+                       f"<style>\n{nav}\n</style>")
     poster = "../images/thermal-vest.webp"
     image = data_uri(PAGE.parent / poster, "image/webp")
     html = replace_one(html, f'src="{poster}"', f'src="{image}"')

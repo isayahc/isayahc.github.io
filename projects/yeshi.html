@@ -9,20 +9,22 @@
     body { margin:0; background:#0a0f1e; color:#eef1f8; font:16px/1.5 system-ui,sans-serif; }
     main { padding:10vh 8vw; }
     a { color:#ffd27a; }
-    iframe { position:fixed; inset:0; width:100%; height:100%; border:0; }
+
   </style>
+  <link rel="stylesheet" href="../project.css">
+  <script defer src="../project.js"></script>
 </head>
-<body>
+<body class="game-page">
+  <div class="project-bar" role="navigation" aria-label="Portfolio"><a class="return" href="../index.html#projects">← Back to library</a></div>
   <main>
     <h1>Yèshì 夜市</h1>
     <p role="status">Opening the night market…</p>
     <noscript>Enable JavaScript to play.</noscript>
-    <a href="../index.html#games">← Back to games</a>
+
     <a id="retry" href="yeshi.html" hidden>Try again</a>
   </main>
   <template id="game-styles">
     <style>
-      .portfolio-back { display:inline-block; padding:8px 0; color:var(--gold); font-size:14px; text-underline-offset:3px; }
       .title { overflow:auto; align-items:safe center; }
       .title .row { flex-wrap:wrap; }
       @media (max-width:500px) {
@@ -72,13 +74,6 @@
       frame.addEventListener('load', () => {
         const game = frame.contentDocument;
         game.head.append(document.querySelector('#game-styles').content.cloneNode(true));
-        for (const panel of game.querySelectorAll('.title-inner, .card:has(#help-x)')) {
-          if (panel.querySelector('.portfolio-back')) continue;
-          const link = document.querySelector('main a').cloneNode(true);
-          link.className = 'portfolio-back';
-          link.target = '_top';
-          panel.append(link);
-        }
         document.querySelector('main').hidden = true;
         frame.focus();
       }, { once:true });

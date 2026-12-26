@@ -1,6 +1,6 @@
 """Extract six compact tactical replays from the portfolio's COREBREAK archive.
 
-Run this script after replacing projects/corebreak-review.html. No internet,
+Run this script after replacing projects/runtime/corebreak-review.html. No internet,
 third-party Python packages, model inference, or simulation engine are needed.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-REVIEW = HERE.parents[1] / "projects/corebreak-review.html"
+REVIEW = HERE.parents[1] / "projects/runtime/corebreak-review.html"
 SOURCES = ((0, 12), (6, 13), (11, 10))
 STRIDE = 15  # 30 Hz recordings condensed to two position samples per second.
 

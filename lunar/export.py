@@ -40,6 +40,8 @@ def inline(page: str) -> str:
             font = "type/SpaceGrotesk-Bold.woff"
             target = font if path.startswith("lunar/") else "../lunar/" + font
             css = css.replace(target, data_uri("lunar/" + font))
+        if path == "project.css":
+            css = css.replace("lunar/type/SpaceGrotesk-Bold.woff", data_uri("lunar/type/SpaceGrotesk-Bold.woff"))
         return "<style>\n" + css + "</style>"
 
     def script(match: re.Match[str]) -> str:
@@ -77,6 +79,7 @@ def export() -> str:
         ("arm", "gripper.html", "MA gripper", "images/robot.webp"),
         ("vest", "projects/thermal-vest.html", "T–01 thermal vest", "images/thermal-vest.webp"),
     ):
+        home = home.replace(f'href="{path}?from=manufacturing"', f'href="{path}"')
         child = inline(path)
         child = re.sub(r'href="(?:\.\./)?index.html#projects"',
                        """href="#" onclick="frameElement.closest('dialog').close();return false" """, child)

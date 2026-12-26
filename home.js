@@ -88,4 +88,18 @@
   });
   window.addEventListener('hashchange',bookmark);
   filter();bookmark();
+  // The 3D page can be evicted from the browser cache while playing a game.
+  // Keep the filter state on this history entry so it survives a return.
+  $('catalog').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.defaultPrevented || link.origin !== location.origin) return;
+    history.replaceState({catalog:{filter:active.hash,all,query:search.value}},'');
+  });
+  const saved = history.state?.catalog;
+  if (saved && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+    active = filters.find(link => link.hash === saved.filter) || filters[0];
+    all = saved.all;
+    search.value = saved.query;
+    filter();
+  }
 })();

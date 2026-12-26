@@ -1,0 +1,43 @@
+@font-face{font-family:Space;src:url("lunar/type/SpaceGrotesk-Bold.woff") format("woff");font-weight:700;font-display:swap}
+:root{--project-bar:68px}
+.project-bar{
+  box-sizing:border-box;position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:clamp(16px,2.6vw,44px);
+  width:100%;height:var(--project-bar);padding:0 clamp(22px,4.4vw,100px);
+  background:#080f19;color:#fff;border-bottom:1px solid #ffffff24;
+  font:500 15px/1.2 Arial,sans-serif;letter-spacing:normal
+}
+.project-bar a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;white-space:nowrap}
+.project-bar a:hover{color:#ff914e}
+.project-bar a:focus-visible{outline:3px solid #ff914e;outline-offset:3px}
+.project-bar .brand{gap:10px;font:700 22px/1 Space,Arial,sans-serif;letter-spacing:-.05em;margin-right:auto}
+.project-bar .brand svg{width:34px;height:34px;fill:#ff742e;stroke:none}
+.project-bar .brand small{display:block;font:500 12px/1.2 Arial,sans-serif;letter-spacing:.01em;text-transform:none;color:#c6d0dd;margin-top:4px}
+.project-bar .return{margin-left:auto;font:600 14px/1 Arial,sans-serif;min-height:40px;padding:0 17px;border:1px solid #ffffff61;border-radius:30px;box-sizing:border-box}
+.project-bar .brand ~ .return{margin-left:0}
+.project-bar .return span{margin-left:-4px}
+.project-bar .return:hover{border-color:#ff742e;background:#ff742e;color:#10151a}
+.project-bar .return svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:has(.project-bar){scroll-padding-top:calc(var(--project-bar) + 12px)}
+body.game-page{margin:0;background:#080f19;color:white;overflow:hidden;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.game-page .project-bar{flex:none}
+.game-page iframe{display:block;width:100%;border:0;flex:1;min-height:0}
+@media(max-width:920px),(max-height:520px){
+  :root{--project-bar:56px}
+  .project-bar{padding:0 16px;gap:8px}
+  .project-bar .brand{gap:7px;font-size:18px}
+  .project-bar .brand svg{width:26px;height:26px}
+  .project-bar .brand small{font-size:10px;margin-top:3px}
+  .project-bar .secondary,.project-bar .return span{display:none}
+  .project-bar .return{padding:0 13px;gap:6px}
+}
+@media(max-height:520px){
+  :root{--project-bar:44px}
+  .project-bar .brand small{display:none}
+  .project-bar .return{min-height:36px}
+}
+@media(max-width:345px){
+  .project-bar{padding:0 10px}
+  .project-bar .brand{font-size:15px}
+  .project-bar .return{padding:0 10px}
+}

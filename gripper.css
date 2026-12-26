@@ -1,6 +1,5 @@
 body { background:#080f15; color:white }
 main { margin:auto; width:min(94%, 1140px); padding:20px 0 }
-.return { color:#ff934c }
 h1 { margin:10px 0; font-size:clamp(30px, 5vw, 54px); letter-spacing:-.05em }
 p { margin-top:16px; color:#cad1d9; max-width:78ch }
 /* Keep the workcell controls separate from the page's navigation. */
