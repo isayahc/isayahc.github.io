@@ -8,11 +8,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff742e' d='M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="lunar/viewer.css">
+  <link rel="stylesheet" href="lunar/miner.css">
   <script defer src="home.js"></script>
   <script defer src="vendor/cell-three.js"></script>
   <script defer src="lunar/ma06.js"></script>
   <script defer src="lunar/rover.js"></script>
   <script defer src="lunar/terrain.js"></script>
+  <script defer src="lunar/field.js"></script>
+  <script defer src="lunar/miner.js"></script>
   <script defer src="lunar/stage.js"></script>
   <script defer src="lunar/viewer.js"></script>
 </head>
@@ -51,9 +54,15 @@
         <div class="mission">
           <div class="kicker"><span class="accent-line"></span>MA-06 <span class="slash">/</span> <span id="mode">Kinematic study</span></div>
           <h1 id="mission-name">Lunar Hexapod</h1>
-          <a href="#projects" class="explore">
-            Explore work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
-          </a>
+          <div class="launch-row">
+            <button id="play-miner" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
+              Play Space Miner
+            </button>
+            <a href="#projects" class="explore">
+              Explore work <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
+            </a>
+          </div>
         </div>
         <div class="pilot" hidden>
           <button type="button" id="cad-parts" hidden>↓ CAD files · STEP + trees</button>
@@ -94,6 +103,61 @@
           </div>
         </div>
         <p class="no-webgl" hidden>3D view unavailable. Showing a still from the scene.</p>
+      </div>
+      <div id="mining-hud" hidden role="dialog" aria-modal="true" aria-label="Space Miner" aria-describedby="mining-help" tabindex="-1">
+        <div class="flight-bar">
+          <div class="run-name">
+            <div><span class="flight-live"></span>Space Miner <span class="flight-sector"></span></div>
+            <strong id="flight-objective">Mine 3 crystals</strong>
+            <div class="cargo-line">
+              <div id="flight-cargo" aria-label="0 of 3 crystals">
+                <i></i><i></i><i></i>
+              </div>
+              <span id="ore-count">0/3</span>
+              <span class="flight-clock">00:00.0</span>
+            </div>
+          </div>
+          <div class="flight-keys">
+            <button type="button" id="game-sound" aria-label="Sound" title="Sound" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="muted-path" d="m17 10 5 5m0-5-5 5"/><path class="sound-path" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg>
+            </button>
+            <button type="button" id="pause-miner" title="Pause game" aria-label="Pause game">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></svg>
+            </button>
+            <button type="button" id="exit-miner" title="Return to the homepage" aria-label="Exit game">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg><span>Exit</span>
+            </button>
+          </div>
+        </div>
+        <canvas id="radar" width="288" height="288" aria-label="Local map. The rover is white, crystals are blue, and the lander is orange."></canvas>
+        <div id="waypoint" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M2 4 8 13 14 4"/></svg><span></span>
+        </div>
+        <div id="miner-tip" role="status" aria-live="polite"></div>
+        <div class="drive-panel">
+          <div id="flight-stick" role="group" aria-label="Drag to drive">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 15 5-5 5 5m-10 70 5 5 5-5M15 45l-5 5 5 5m70-10 5 5-5 5"/></svg>
+            <i></i>
+          </div>
+          <div id="mining-help"><span class="keyboard-help"><kbd>WASD</kbd> or <kbd>↑←↓→</kbd> to drive</span>
+            <span class="touch-help">Drag to drive</span></div>
+          <button type="button" id="extract" aria-label="Hold to mine">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m6 10 8-7 8 7v9l-8 6-8-6zM6 10l8 4 8-4m-8 4v11m0-11V3"/></svg>
+            <span>Hold to mine</span><kbd>Space</kbd>
+          </button>
+        </div>
+        <div class="run-overlay" hidden>
+          <section class="run-sheet">
+            <div class="plate-title">Space Miner <span class="flight-sector"></span></div>
+            <h2 id="run-title">Paused</h2>
+            <p id="run-result"></p>
+            <div class="run-actions">
+              <button type="button" id="continue-miner">Resume</button>
+              <button type="button" id="reset-miner">Restart</button>
+            </div>
+            <button type="button" id="back-miner">← Back to portfolio</button>
+          </section>
+        </div>
       </div>
       <div class="anatomy" aria-hidden="true" hidden>
         <svg class="leaders"></svg>

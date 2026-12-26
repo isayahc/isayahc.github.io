@@ -10,6 +10,23 @@ Open the repository's `index.html` in a browser with WebAssembly and WebGL 2. Th
 
 This is a kinematic concept. Stance and swing are planned, and the joint solver tracks the requested ankle positions. The demo does not simulate contact forces, traction, balance or material strength. The CAD files cover the modeled solids. Render details are excluded. Clearances and manufacturability are unverified.
 
+## Space Miner
+
+The opening shot follows the MA-06 on a repeating route. Every four strides it stops with all six feet down and extracts a deposit. Choose **Play Space Miner** to start a separate timed run with the same rover. The portfolio stays on its previous view while you play. **Exit** returns to that view.
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | WASD, arrow keys or click the ground | Drag the stick or tap the ground |
+| Extract | Hold Space or the mine button | Hold the mine button |
+| Pause and resume | P, Escape or the pause control | Pause and Resume |
+| Leave | Exit or Back to portfolio | Exit or Back to portfolio |
+
+Mine the three cyan deposits in any order. The marker points to the nearest remaining crystal, and the radar shows the whole field. The beam locks in range. Releasing early keeps the work on that deposit. When the cargo rack is full, approach the orange lander to launch. Finish a sector to retry it or try the next of three layouts. The clock counts active simulation time from the first input. Personal bests use browser storage when available. Audio is opt-in.
+
+[The mining controller](engine/src/mining.rs) runs at 60 fixed steps per simulated second. It owns the sector layout, standoff distances, mining progress, launch, chassis motion and footholds. The rig shares the original FormaRust scene and bounded leg solver. Free driving uses a shallower version of the same terrain, with the rendered height scale supplied by the controller. The two tripods alternate support while the body changes direction. The contact rules are kinematic. Rocks, the crystals, the return vehicle, the beam and cargo indicators are game scenery and effects outside the downloadable CAD inventory.
+
+[The game interface](miner.js) translates keyboard and pointer input, projects the target and draws the map. [The field renderer](field.js) places the deposits, beam, cargo and lander from the WebAssembly state. [The browser module tests](engine/parity.cjs) drive every sector, compare two update rates, check terrain height at each foot and verify that the automated route mines while fully planted.
+
 ## Explore
 
 - Drag to orbit. In full screen, use two fingers or the wheel to zoom.
@@ -23,7 +40,7 @@ This is a kinematic concept. Stance and swing are planned, and the joint solver 
 From the repository root with Python 3.10 or later, run
 
 ```sh
-python3 lunar/export.py MA-06-FormaRust.html
+python3 lunar/export.py MA-06-Space-Miner.html
 ```
 
 The HTML embeds the runtime, CAD archive, both 3D viewers, project thumbnails, type, styles, scripts and license notices. The other project pages, demos, tutorial and external profiles remain links. [Vendor notes](../vendor/README.md) document the Three.js build. Space Grotesk Bold is subset under the [SIL Open Font License](type/OFL.txt).

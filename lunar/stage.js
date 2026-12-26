@@ -31,18 +31,38 @@
     const ground = L.terrain(scene);
     const rover = L.assemble(scene, ground);
     const target = new T.Vector3();
+    const mine = L.miningField(scene, rover);
     let w = 0, h = 0, resolution = 1;
     function resize(width, height, quality = 1) {
       w = max(1, width);
       h = max(1, height);
       resolution = quality;
       const ratio = min(2, devicePixelRatio, Math.sqrt(2380000 / (w * h))) * quality;
-      renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false);
+      const x = Math.round(w * ratio), y = Math.round(h * ratio);
+      if (canvas.width !== x || canvas.height !== y) renderer.setSize(x, y, false);
     }
     function draw(state) {
       const { travel, yaw, pitch, split, zoom, detail = 0 } = state;
-      ground.move(travel);
-      rover.pose(travel, split);
+      const game = state.game;
+      ground.move(game ? game.z : travel, game);
+      rover.pose(travel, split, game);
+      mine.draw(game, state.tour, state.seconds || 0);
+      if (game) {
+        // North stays at the top. The rover can turn under the camera without rotating the inputs.
+        const mobile = clamp(1.28 - w / h, 0, 1);
+        const pitch = .77 + mobile * .24;
+        const distance = 18.8 + mobile * 2.5;
+        const zoom = Math.max(.435, .372 / (w / h));
+        camera.clearViewOffset();
+        camera.aspect = w / h;
+        camera.fov = 360 / PI * Math.atan(zoom);
+        camera.position.set(0, distance * sin(pitch), distance * cos(pitch));
+        camera.lookAt(0, 0, 0);
+        camera.updateProjectionMatrix();
+        ground.skyPosition(camera, .71, .11, 11);
+        renderer.render(scene, camera);
+        return;
+      }
       const aspect = w / h;
       const mobile = clamp((1.23 - aspect) * 1.65, 0, 1);
       const t = travel / L.step;
@@ -52,7 +72,10 @@
       // Widen the vertical field of view on a phone instead of retreating into the hills.
       const scale = max(1, (1.69 - .295 * mobile) / aspect);
       camera.fov = 360 / PI * Math.atan(.3057 * scale);
-      const distance = lerp(9.41 * (1 + split * (.65 - .066 * mobile)), 3.91, detail) * zoom;
+      // Ease the tracking shot wider as the rover stops beside a deposit.
+      const visit = state.tour ? max(0, 1 - Math.abs(state.tour[3] - .38) / 2.55) : 0;
+      const pullBack = visit * visit * (3 - 2 * visit);
+      const distance = lerp((9.41 + 1.94 * pullBack) * (1 + split * (.65 - .066 * mobile)), 3.91, detail) * zoom;
       target.set(0, 1.216 + split * .95, 0);
       if (detail) {
         const pod = rover.hull.head.getWorldPosition(new T.Vector3());

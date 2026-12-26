@@ -284,6 +284,7 @@
       stones.setColorAt(i, tint.setRGB(c * .78, c * .849, c));
     }
     stones.castShadow = stones.receiveShadow = true;
+    stones.name = 'field-stones';
     tile.add(stones);
   }
 
@@ -296,6 +297,11 @@
     scatter(tile, ground, map);
     // The second strip always covers the edge visible ahead or behind the rover.
     const tiles = [tile, tile.clone()];
+    // The play camera sees these pebbles from overhead. Use twenty triangles
+    // instead of eighty per pebble and keep the more detailed ones for close-ups.
+    const pebbleSets = tiles.map(t => t.getObjectByName('field-stones'));
+    const pebbles = pebbleSets[0].geometry;
+    const distant = new T.IcosahedronGeometry(1, 0);
     scene.add(...tiles);
     ridges(scene, map);
     const skyPosition = sky(scene);
@@ -347,7 +353,12 @@
       scene.add(cloud);
       const seed = Array.from({ length: points.count }, () => [rng() - .5, rng(), rng()]);
       let anchor;
-      function update(x, origin, travel, u, split) {
+      function update(x, origin, travel, u, split, game) {
+        marks.visible = !game;
+        if (game) {
+          cloud.visible = false;
+          return;
+        }
         if (anchor !== origin) {
           for (let i = 0; i < marks.count; i++) {
             const z = origin - i * L.step, y = height(x, z);
@@ -379,8 +390,18 @@
       }
       return { update };
     }
-    function move(travel) {
+    function move(travel, game) {
+      for (const stones of pebbleSets) {
+        stones.geometry = game ? distant : pebbles;
+        stones.castShadow = !game;
+      }
+      for (const t of tiles) {
+        t.position.x = game ? -game.x : 0;
+        t.scale.y = game ? game.grade : 1;
+      }
       const z = travel - length * Math.round(travel / length);
+      // The horizon masks the seam while it is more than 21 meters away.
+      tiles[1].visible = Math.abs(z) > 3;
       tiles[0].position.z = -z;
       tiles[1].position.z = -z + (z > 0 ? length : -length);
     }

@@ -148,10 +148,25 @@
   function schedule() {
     if (!raf && active && visible && !document.hidden) raf = requestAnimationFrame(tick);
   }
+  const miner = L.miner(host, canvas, enabled => {
+    menu(false);
+    cancelAnimationFrame(raf);
+    raf = last = 0;
+    if (!enabled) {
+      state.game = null;
+      reflect();
+    }
+    if (active) resize();
+    schedule();
+  }, schedule);
+  let dwell = 0;
+  state.seconds = 0;
+  let slowFrames = 0, redraw = true;
   function resize(quality = stage.quality) {
     width = host.clientWidth;
     height = host.clientHeight;
     stage.resize(width, height, quality);
+    redraw = true;
     schedule();
   }
   function tick(now) {
@@ -159,10 +174,45 @@
     if (!active || !visible || document.hidden) { last = 0; return; }
     const elapsed = last ? (now - last) / 1000 : 0;
     const dt = clamp(elapsed, 0, .086);
+    if (miner.active) {
+      const game = miner.tick(Math.min(elapsed, .25));
+      if (elapsed > .046 && stage.quality > .65 && miner.open()) {
+        // Keep the HUD at native pixel density when reducing only the 3D resolution.
+        if (++slowFrames >= 12) {
+          slowFrames = 0;
+          resize(Math.max(.62, stage.quality * .8));
+        }
+      } else slowFrames = Math.max(0, slowFrames - 1);
+      if (game) {
+        const prior = state.game;
+        state.game = game;
+        if (miner.open()) state.seconds += dt;
+        // The HUD clock can advance without resubmitting an unchanged 3D scene.
+        if (redraw || !prior || game.won || game.beam || prior.beam ||
+            game.cargo !== prior.cargo || game.phase !== prior.phase ||
+            game.x !== prior.x || game.z !== prior.z || game.heading !== prior.heading) {
+          stage.draw(state);
+          redraw = false;
+        }
+        miner.display(stage.camera, width, height);
+      }
+      last = now;
+      if (miner.open()) schedule();
+      return;
+    }
     const walking = playing && !target.split && state.split < .002;
-    if (walking) {
-      state.travel = L.api.advance(state.travel, dt);
-      if (view === 'orbit') target.yaw += dt * .247;
+    if (walking) state.seconds += dt;
+    if (view === 'track' && !target.split && state.split < .002) {
+      const ptr = L.api.miner_tour(state.travel, dwell, walking ? dt : 0);
+      state.tour = new Float64Array(L.api.memory.buffer, ptr, 6).slice();
+      [state.travel, dwell] = state.tour;
+    } else {
+      state.tour = null;
+      dwell = 0;
+      if (walking) {
+        state.travel = L.api.advance(state.travel, dt);
+        if (view === 'orbit') target.yaw += dt * .247;
+      }
     }
     // Allow time for shader compilation, then downsample on slower GPUs.
     if (walking && elapsed > 0 && ++frames > 5 && frames <= 35) {
@@ -296,7 +346,7 @@
     reflect();
   }
   canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+    if (miner.active || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     startDrag();
@@ -306,7 +356,7 @@
     startDrag();
   });
   canvas.addEventListener('pointermove', e => {
-    if (!drag || !pointers.has(e.pointerId)) return;
+    if (miner.active || !drag || !pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size > 1) target.zoom = clamp(drag.zoom * drag.distance / separation(), .71, 1.79);
     else {
@@ -325,7 +375,7 @@
     schedule();
   }, { passive: false });
   document.addEventListener('keydown', e => {
-    if (!active || !visible || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (miner.active || !active || !visible || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape') {
       if (!options.hidden) { menu(false); camera.focus({ preventScroll: true }); }
       else if (host.classList.contains('full')) fullscreen();
@@ -355,6 +405,8 @@
   });
   function fallback() {
     active = false;
+    miner.exit();
+    find('#play-miner').hidden = true;
     sync();
     if (host.classList.contains('full')) fullscreen();
     panel.hidden = labels.hidden = true;
@@ -376,6 +428,7 @@
       active = true;
       canvas.tabIndex = 0;
       panel.hidden = false;
+      find('#play-miner').hidden = false;
       host.classList.add('ready');
       reflect();
       sync();

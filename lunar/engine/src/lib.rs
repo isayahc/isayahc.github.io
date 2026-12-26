@@ -1,4 +1,5 @@
 //! MA-06 motion adapter for FormaRust. The native tests and browser share this code.
+mod mining;
 mod terrain;
 use forma_core::{
     ik, AssetReference, Coordinates, Error, Instance, Scene, Transform, SCHEMA_VERSION,
@@ -202,6 +203,15 @@ impl Default for Rover {
 impl Rover {
     /// Evaluate a frame in meters. Exploding the display does not change any IK goals.
     pub fn sample(&mut self, travel: f64, split: f64) -> Result<(), Error> {
+        self.animate(travel, split, None)
+    }
+
+    fn animate(
+        &mut self,
+        travel: f64,
+        split: f64,
+        game: Option<&mining::Game>,
+    ) -> Result<(), Error> {
         if !travel.is_finite() || !(0.0..=1.0).contains(&split) {
             return Err(Error::new(
                 "INPUT",
@@ -209,8 +219,14 @@ impl Rover {
                 "Invalid travel or separation",
             ));
         }
-        let phase = travel / STRIDE;
-        let ground = |x, z| self.terrain.height(x, z + travel);
+        let phase = game.map_or(travel / STRIDE, |g| g.phase);
+        let orient = |v: Point| game.map_or(v, |g| g.oriented(v));
+        let ground = |x, z| {
+            game.map_or_else(
+                || self.terrain.height(x, z + travel),
+                |g| g.height(&self.terrain, x, z),
+            )
+        };
         let a = ground(-1.7, 1.56);
         let b = ground(1.7, 1.56);
         let c = ground(-1.7, -1.56);
@@ -255,21 +271,43 @@ impl Rover {
         for (instance, t) in self.scene.instances.iter_mut().zip(frame) {
             instance.transform = t;
         }
+        if let Some(g) = game {
+            let body = &mut self.scene.instances[0].transform;
+            body.translation_m = orient(body.translation_m);
+            body.rotation_xyz_deg = [0., g.heading.to_degrees(), 0.];
+        }
         let mut contacts = 0;
         let mut worst = 0f64;
         for i in 0..6 {
             let (socket, foot, shift) = layout(i);
             let pivot = self.scene.world_point("frame", socket)?;
-            let base = -(foot[2] - socket[2]).atan2(foot[0] - socket[0]);
-            let u = (phase + shift).rem_euclid(1.);
-            let swing = ((u - STANCE) / (1. - STANCE)).clamp(0., 1.);
-            let origin = foot[2] + ((phase + shift).floor() - shift + STANCE / 2.) * STRIDE;
-            let x = foot[0];
-            let z = origin + STRIDE * smooth(swing) - travel;
-            let start = self.terrain.height(x, origin);
-            let end = self.terrain.height(x, origin + STRIDE);
-            let lift = 0.422 * (PI * swing).sin().powi(2);
-            let y = start + (end - start) * smooth(swing) + lift;
+            let base =
+                -(foot[2] - socket[2]).atan2(foot[0] - socket[0]) + game.map_or(0., |g| g.heading);
+            let (x, z, y, origin, u, swing, lift) = if let Some(g) = game {
+                let x = g.feet[i][0] - g.center[0];
+                let z = g.feet[i][1] - g.center[1];
+                let lift = g.lifts[i];
+                (
+                    x,
+                    z,
+                    ground(x, z) + lift,
+                    z,
+                    if lift > 0. { 0.8 } else { 0. },
+                    0.,
+                    lift,
+                )
+            } else {
+                let u = (phase + shift).rem_euclid(1.);
+                let swing = ((u - STANCE) / (1. - STANCE)).clamp(0., 1.);
+                let origin = foot[2] + ((phase + shift).floor() - shift + STANCE / 2.) * STRIDE;
+                let x = foot[0];
+                let z = origin + STRIDE * smooth(swing) - travel;
+                let start = self.terrain.height(x, origin);
+                let end = self.terrain.height(x, origin + STRIDE);
+                let lift = 0.422 * (PI * swing).sin().powi(2);
+                let y = start + (end - start) * smooth(swing) + lift;
+                (x, z, y, origin, u, swing, lift)
+            };
             let raw = [
                 ground(x - 0.15, z) - ground(x + 0.15, z),
                 0.30,

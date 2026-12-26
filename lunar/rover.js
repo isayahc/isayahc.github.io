@@ -428,9 +428,9 @@
     const status = { planted: 0, residual: 0 };
     const shadow = terrain.contact(5.3);
     const up = vec(0, 1, 0);
-    function pose(travel, split) {
+    function pose(travel, split, game) {
       // No JavaScript solver or keyframe fallback. The actual Wasm binary owns the poses.
-      const ptr = api.frame_at(travel, split);
+      const ptr = game ? api.miner_pose() : api.frame_at(travel, split);
       if (!ptr) throw new Error('FormaRust rejected the requested rover pose');
       const rows = new Float64Array(api.memory.buffer, ptr, links.length * 6 + extras * legs.length + 2);
       for (let i = 0; i < links.length; i++) {
@@ -440,7 +440,7 @@
       }
       status.planted = rows[rows.length - 2];
       status.residual = rows[rows.length - 1];
-      shadow.position.set(0, api.sample_height(0, travel) + .035, 0);
+      shadow.position.set(0, (game ? api.sample_height(game.x, game.z) * game.grade : api.sample_height(0, travel)) + .035, 0);
       shadow.material.opacity = .84 - .56 * split;
       legs.forEach((leg, i) => {
         const p = links.length * 6 + extras * i;
@@ -452,7 +452,7 @@
         leg.foot.quaternion.setFromUnitVectors(up, leg.normal);
         leg.foot.rotateX(-PI / 2);
         leg.foot.material.opacity = .89 * (1 - rows[p + 6] * 2.2) * (1 - split);
-        leg.track.update(x, origin, travel, u, split);
+        leg.track.update(x, origin, travel, u, split, game);
       });
     }
     cache.clear();
