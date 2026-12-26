@@ -1,5 +1,6 @@
 // MA-07. All distances in scene units. Up is Y, the vehicle advances along +Z.
-(function (L, T) {
+window.Lunar = window.Lunar || {};
+window.Lunar.ready = (async function (L, T) {
   'use strict';
   if (!T) return;
   const { PI, sin, cos } = Math;
@@ -9,8 +10,21 @@
   try {
     api = new WebAssembly.Instance(new WebAssembly.Module(unpack(bundle.wasm))).exports;
   } catch (error) {
-    console.error('The MA-07 FormaRust module could not be loaded', error);
-    return;
+    // Same Rust binary translated ahead of time. Only request it if needed.
+    if (window.offlineFlight) window.FlightCore = window.offlineFlight();
+    if (!window.FlightCore) {
+      await new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = 'lunar/flight-js.js?v=' + bundle.sha256;
+        script.onload = script.onerror = resolve;
+        document.head.appendChild(script);
+      });
+    }
+    api = window.FlightCore;
+    if (!api) {
+      console.error('The MA-07 flight engine could not be loaded', error);
+      return;
+    }
   }
   const [length, rowSize, linkCount, output, ...layout] = new Float64Array(api.memory.buffer, api.model(), 8);
   if (linkCount !== bundle.nodes.length) throw new Error('Mismatched FormaRust snapshot and binary');
@@ -437,4 +451,4 @@
     return { pose, hull, status };
   }
   Object.assign(L, { assemble, api, length, rowSize, layout, revision: bundle.revision });
-})(window.Lunar = window.Lunar || {}, window.Cell3D);
+})(window.Lunar, window.Cell3D);

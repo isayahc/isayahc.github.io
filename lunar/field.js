@@ -39,9 +39,9 @@
   }
 
   const colors = [0xffac32,0x39e6ff,0xcb85ff];
-  function stoneMaps() {
+  function stoneMaps(n) {
     // Distort the boundaries of seeded cells to expose branching mineral veins.
-    const noise=L.noise, random=L.random(83), n=512;
+    const noise=L.noise, random=L.random(83);
     const mask=document.createElement('canvas');
     mask.width=mask.height=n;
     const m=mask.getContext('2d'), light=m.createImageData(n,n);
@@ -99,12 +99,12 @@
     geo.computeVertexNormals();
     return geo;
   }
-  function miningField(scene,drone) {
-    const {stone,veins}=stoneMaps(), next=L.random(226), up=vector(0,1,0);
+  function miningField(scene,drone,software=false) {
+    const {stone,veins}=stoneMaps(software?320:512), next=L.random(226), up=vector(0,1,0);
     const shapes=[13,32,51,78,107,19];
-    const forms=shapes.map(i=>asteroid(i,11));
+    const forms=shapes.map(i=>asteroid(i,software?1:11));
     // Resolve each body with a stable silhouette from the horizon to the ship.
-    const flightForms=shapes.map(i=>asteroid(i,8));
+    const flightForms=software?forms:shapes.map(i=>asteroid(i,8));
     const crust=new T.MeshStandardMaterial({map:stone,bumpMap:stone,bumpScale:.038,
       color:0xadb6c8,metalness:.16,roughness:.85,envMapIntensity:.29});
     const distant=new T.InstancedMesh(asteroid(74,2),crust,385);
@@ -377,7 +377,7 @@
       dots.needsUpdate=hues.needsUpdate=!!dust;
       flecks.needsUpdate=tones.needsUpdate=!!pieces;
     }
-    return {draw};
+    return {draw, rocks, stone, veins, flecks, tones, glints, dots, hues, specks, beam, source, aim};
   }
   L.miningField=miningField;
 })(window.Lunar,window.Cell3D);

@@ -34,7 +34,7 @@ def inline(page: str) -> str:
 
     def style(match: re.Match[str]) -> str:
         """Bundle each stylesheet and its relative display font."""
-        path = resolve(match[1])
+        path = resolve(match[1].split("?")[0])
         css = source(path)
         if path in ("lunar/viewer.css", "textile/vest.css"):
             font = "type/SpaceGrotesk-Bold.woff"
@@ -44,11 +44,13 @@ def inline(page: str) -> str:
 
     def script(match: re.Match[str]) -> str:
         """Keep the deferred order and include lazy-loaded match records offline."""
-        path = resolve(match[1])
+        path = resolve(match[1].split("?")[0])
         if page != "index.html" and path == "vendor/cell-three.js":
             code = "window.Cell3D = window.parent.Cell3D;"
         else:
             code = source(path)
+        if path == "lunar/drone.js":
+            code = "window.offlineFlight = () => {\n" + source("lunar/flight-js.js") + "\nreturn FlightCore; };\n" + code
         if path == "exhibits/arena/arena.js":
             code = source("exhibits/arena/records.js") + "\n" + code
         scripts.append("<script>\n" + code.replace("</script", r"<\/script") + "\n</script>")

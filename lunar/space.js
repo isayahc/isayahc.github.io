@@ -180,5 +180,5 @@
       planet.scale.setScalar(game ? mix(174,127+mobile*45,blend) : 127+mobile*45);
     };
   }
-  Object.assign(L,{space,reflections,glow,noise,texture,random});
+  Object.assign(L,{giant,space,reflections,glow,noise,texture,random});
 })(window.Lunar,window.Cell3D);

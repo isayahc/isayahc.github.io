@@ -73,3 +73,15 @@ PYTHONPATH=/usr/lib/freecad/lib /usr/bin/python3 lunar/engine/verify_step.py lun
 The check requires the expected digests and one valid solid per STEP file with volume within one part per million of the workbench result.
 
 The exported HTML includes the portfolio home, game, CAD download and MA gripper. They run offline in a browser with WebGL 2 and WebAssembly. Other portfolio projects and tutorials retain their hosted links.
+
+## Rendering without WebGL
+
+The homepage automatically switches to Canvas 2D when WebGL 2 is unavailable, fails to initialize or loses its context. Both paths share the Rust model, controls, camera, scene transforms and CAD meshes. The software renderer uses a CPU depth buffer for the drone, projected mineral sprites and simplified lighting. It trades shading detail and frame rate for compatibility. The original canvas remains the input target.
+
+Browsers that cannot instantiate the flight module load `flight-js.js` on demand. This file is a translation of the embedded Rust binary. The offline exporter includes it inline. To regenerate it after changing the binary, install Binaryen 123 and esbuild 0.28.2 and put their binaries on PATH before running the normal build. To rebuild just the JS translation and check both paths against the native fixtures, run these commands from the repository root with Node installed.
+
+```sh
+cd lunar/engine
+node translate.cjs
+node parity.cjs
+```

@@ -1,7 +1,8 @@
 // MA-07 workbench. Display the shipped CAD triangles with an orthographic
 // depth buffer. The pixel IDs support picking even when WebGL is unavailable.
-(() => {
+(async () => {
   'use strict';
+  await window.Lunar?.ready;
   const host=document.getElementById('build');
   if(!host) return;
   const find=id=>host.querySelector('#'+id);

@@ -1,5 +1,6 @@
-(function (L, T) {
+(async function (L, T) {
   'use strict';
+  await L.ready;
   const host = document.getElementById('lunar');
   const find = selector => host.querySelector(selector);
   const canvas = find('.viewport');
@@ -380,18 +381,29 @@
     canvas.tabIndex = -1;
     find('.no-webgl').hidden = false;
   }
-  function start() {
-    if (!T || !L.api || !canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })) {
-      fallback();
-      return;
-    }
+  function start(software = false) {
+    if (!T || !L.api) return fallback();
+    let surface = canvas;
     try {
-      stage = L.stage(canvas);
+      if (!software) {
+        software = !canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+      }
+      if (software) {
+        // A canvas cannot change context types. Keep the original as the
+        // keyboard, gesture and pointer-lock target even after context loss.
+        surface = document.createElement('canvas');
+        surface.className = 'cpu-surface';
+        surface.setAttribute('aria-hidden', 'true');
+        surface.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+        canvas.after(surface);
+      }
+      stage = L.stage(surface, software);
       resize(1);
-      state.demo=miner.showcase(0);
-      state.tracking=view==='track';
-      state.dt=0;
+      if (!miner.active) state.demo = view === 'flight' ? null : miner.showcase(0);
+      state.tracking = view === 'track';
+      state.dt = 0;
       stage.draw(state);
+      host.dataset.renderer = software ? 'canvas' : 'webgl';
       find('.no-webgl').hidden = true;
       active = true;
       canvas.tabIndex = 0;
@@ -401,12 +413,23 @@
       reflect();
       sync();
     } catch (error) {
+      if (surface !== canvas) surface.remove();
+      if (!software) {
+        console.warn('Switching to software rendering', error);
+        return start(true);
+      }
       console.error('Could not initialize the drone', error);
       fallback();
     }
   }
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fallback(); });
-  canvas.addEventListener('webglcontextrestored', () => requestAnimationFrame(start));
+  canvas.addEventListener('webglcontextlost', event => {
+    if (host.dataset.renderer === 'canvas') return;
+    active = false;
+    sync();
+    requestAnimationFrame(() => {
+      if (host.dataset.renderer !== 'canvas') start(true);
+    });
+  });
   document.addEventListener('visibilitychange', sync);
   new ResizeObserver(() => {
     if (active && (width !== host.clientWidth || height !== host.clientHeight)) resize();
@@ -416,7 +439,7 @@
     visible = entry.isIntersecting;
     if (visible && !attempted) {
       attempted = true;
-      requestAnimationFrame(start);
+      requestAnimationFrame(() => start());
     } else sync();
   }).observe(host);
 })(window.Lunar, window.Cell3D);

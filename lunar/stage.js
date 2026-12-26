@@ -4,40 +4,44 @@
   const { min, max, sin, cos, PI } = Math;
   const clamp = (v, lo, hi) => max(lo, min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  function stage(canvas) {
+  function stage(canvas, software = false) {
     const small = matchMedia('(max-width: 780px)').matches;
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFShadowMap;
+    const renderer = software ? L.software(canvas) : new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!software) {
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.02;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+    }
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(34, 1, .09, 465);
-    scene.environment = L.reflections();
-    scene.environmentIntensity = .74;
-    scene.fog = new T.FogExp2(0x121b37, .0051);
-    const sun = new T.DirectionalLight(0xfff6e6, 4.33);
-    sun.position.set(7, 4.5, -2.2);
-    sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -5.4, right: 5.4, top: 5.4, bottom: -5.4, near: .1, far: 21 });
-    sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
-    sun.shadow.bias = -.00017;
-    sun.shadow.normalBias = .009;
-    const rim = new T.DirectionalLight(0x97bbff, 1.61);
-    rim.position.set(-3.8, 3.7, -6.7);
-    const fill = new T.DirectionalLight(0xe1e9ff, .687);
-    fill.position.set(-4, .8, 3);
-    scene.add(sun, rim, fill, new T.HemisphereLight(0xc2d9ff, 0x846e5b, .25));
-    const background = L.space(scene);
+    if (!software) {
+      scene.environment = L.reflections();
+      scene.environmentIntensity = .74;
+      scene.fog = new T.FogExp2(0x121b37, .0051);
+      const sun = new T.DirectionalLight(0xfff6e6, 4.33);
+      sun.position.set(7, 4.5, -2.2);
+      sun.castShadow = true;
+      Object.assign(sun.shadow.camera, { left: -5.4, right: 5.4, top: 5.4, bottom: -5.4, near: .1, far: 21 });
+      sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+      sun.shadow.bias = -.00017;
+      sun.shadow.normalBias = .009;
+      const rim = new T.DirectionalLight(0x97bbff, 1.61);
+      rim.position.set(-3.8, 3.7, -6.7);
+      const fill = new T.DirectionalLight(0xe1e9ff, .687);
+      fill.position.set(-4, .8, 3);
+      scene.add(sun, rim, fill, new T.HemisphereLight(0xc2d9ff, 0x846e5b, .25));
+    }
+    const background = software ? () => {} : L.space(scene);
     const drone = L.assemble(scene);
     const target = new T.Vector3();
-    const mine = L.miningField(scene, drone);
+    const mine = L.miningField(scene, drone, software);
     let w = 0, h = 0, resolution = 1;
     function resize(width, height, quality = 1) {
       w = max(1, width);
       h = max(1, height);
       resolution = quality;
-      const ratio = min(2, devicePixelRatio, Math.sqrt(2380000 / (w * h))) * quality;
+      const ratio = min(2, devicePixelRatio, Math.sqrt((software ? 1100000 : 2380000) / (w * h))) * quality;
       const x = Math.round(w * ratio), y = Math.round(h * ratio);
       if (canvas.width !== x || canvas.height !== y) renderer.setSize(x, y, false);
     }
@@ -109,7 +113,8 @@
         camera.updateMatrixWorld();
         mine.draw(game,null,game.elapsed,camera,blend,split);
         background(camera,true,clamp((1.23-w/h)*1.65,0,1),blend);
-        renderer.render(scene,camera);
+        if (software) renderer.draw(camera, drone, mine, state);
+        else renderer.render(scene,camera);
         return;
       }
       tracking=false;
@@ -140,7 +145,8 @@
       camera.setViewOffset(w, h, -dx * w, -dy * h, w, h);
       camera.updateProjectionMatrix();
       background(camera,false,mobile);
-      renderer.render(scene, camera);
+      if (software) renderer.draw(camera, drone, mine, state);
+      else renderer.render(scene, camera);
     }
     return { resize, draw, drone, camera, renderer, get quality() { return resolution; } };
   }
