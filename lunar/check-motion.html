@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>MA-07 flight checks</title>
+<pre id="report">Checking the flight computer…</pre>
+<script src="ma07.js"></script>
+<script>
+  'use strict';
+  const report = document.getElementById('report');
+  function check(value, message) {
+    if (value) return;
+    report.textContent = 'FAIL — ' + message;
+    throw new Error(message);
+  }
+  const bytes = Uint8Array.from(atob(window.MA07.wasm), c => c.charCodeAt(0));
+  const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+  function read(ptr, size) {
+    check(ptr, 'null sample');
+    const values = new Float64Array(api.memory.buffer, ptr, size).slice();
+    check(values.every(Number.isFinite), 'non-finite sample');
+    return values;
+  }
+  const [period, rows, groups, size, offset, rocks, drops, bursts] = read(api.model(), 8);
+  check(groups === window.MA07.nodes.length, 'inconsistent scene graph');
+  check(rows === offset + rocks * 10 + (drops + bursts) * 6, 'inconsistent belt layout');
+  const first = read(api.frame_at(0, 0), size);
+  const last = read(api.frame_at(period, 0), size);
+  check(first.every((v, i) => Math.abs(v - last[i]) < 1e-10), 'loop seam');
+  let pulses = 0, on = false;
+  for (let i = 0; i < 960; i++) {
+    const t = i * period / 960;
+    const row = read(api.miner_tour(t), 10);
+    read(api.frame_at(t, 0), size);
+    const firing = row[5] < .155;
+    if (!on && firing) pulses++;
+    on = firing;
+  }
+  check(pulses === 30, 'missing showcase pulse');
+  let state;
+  const desktop = [.78,.5,13.6,3.196], portrait = [.406,.881,12.76,3.78];
+  function reset(level = 3) { state = read(api.miner_start(level),rows); }
+  function fly(steps, control = {}) {
+    const {dt=.1, right=0, forward=0, up=0, yaw=0, pitch=0, roll=0, turn=[0,0],
+      flags=0, cursor=[0,0], lens=desktop, side=0} = control;
+    for (let i=0; i<steps; i++) {
+      state = read(api.miner_update(dt,right,forward,up,yaw,flags,...cursor,...lens,
+        pitch,roll,...(i ? [0,0] : turn),side),rows);
+    }
+    read(api.miner_pose(),size);
+  }
+  reset();
+  fly(5);
+  check(!state[14] && !state[10] && !state[11], 'free flight waits for input');
+  fly(8,{flags:9});
+  check(state[13]===1 && !state[12] && state[35]===4,'manual aim and breakup');
+  fly(10,{flags:4});
+  check(!state[12] && state[36]>state[50], 'tractor range');
+  fly(14,{forward:1, flags:4});
+  fly(19,{flags:6});
+  check(state[12]===4 && !state[35] && state[38]>185, 'fly to the ore and collect');
+  reset();
+  fly(8,{forward:1});
+  const boost = state.slice();
+  fly(16,{turn:[Math.PI,0]});
+  check(state[49]<-6 && state[7]===boost[7] && state[6]===boost[6], 'inertial half turn');
+  fly(12,{flags:2});
+  check(state[7]<1e-7 && state[8]<boost[8], 'powered brake');
+  reset();
+  fly(48,{forward:1,dt:1/60});
+  check(boost.every((x,i)=>Math.abs(x-state[i])<1e-9), 'frame rate changed the trajectory');
+  for (const lens of [desktop,portrait]) {
+    for (let level=0;level<3;level++) {
+      reset(level);
+      fly(120,{flags:5,lens});
+      check(!state[15] && state[12]<4,'parked weapons won sector '+(level+1));
+    }
+  }
+  reset();
+  fly(9,{pitch:1,roll:.7,yaw:.2});
+  fly(10);
+  const q=state.slice(40,44);
+  check(Math.abs(Math.hypot(...q)-1)<1e-10 && Math.abs(q[0])>.2 && Math.abs(q[2])>.2,
+    'pitch / roll commands');
+  fly(10);
+  check(q.every((v,i)=>Math.abs(v-state[40+i])<1e-8), 'uncommanded leveling');
+  reset();
+  fly(8,{flags:1,lens:[.82,.59,0,0]});
+  check(state[13]===1,'nose camera sight');
+  // Observe new arrivals as the streamed window crosses several boundaries.
+  let demo=read(api.miner_showcase(),rows);
+  let previous=new Map(), arrivals=0, mined=false;
+  for(let frame=0;frame<=250;frame++) {
+    if(frame)demo=read(api.miner_roam(.1),rows);
+    mined ||= demo[35]>0;
+    const current=new Map();
+    for(let j=offset;j<offset+rocks*10;j+=10) {
+      if(!demo[j+4])continue;
+      const spin=demo[j+9],radius=demo[j+3];
+      if(previous.has(spin)){
+        check(previous.get(spin)===radius,'asteroid changed radius');
+      } else if(frame) {
+        const distance=Math.hypot(demo[j],demo[j+1],demo[j+2]);
+        check(distance>demo[57]-2,'asteroid appeared within the visible belt');
+        arrivals++;
+      }
+      current.set(spin,radius);
+    }
+    previous=current;
+  }
+  check(arrivals>100 && demo[57]===220,'streaming horizon');
+  check(mined && Math.hypot(...demo.slice(0,3))>60 && demo[58],'autonomous mining');
+  check(demo[8]===1 && demo[9]===4 && !(demo[12]||demo[13]||demo[27]||demo[55]),'pilot resources');
+  const join=read(api.miner_handoff(),rows);
+  check(!join[58] && demo.every((v,i)=> !(i<10 || (i>=40 && i<47) || i>=offset) || v===join[i]),
+    'position, velocity, attitude or belt reset during takeover');
+  read(api.miner_inspect(1),size);
+  fly(5,{forward:1});
+  check(state[55]===.5 && state[8]<1,'manual flight after watching');
+  reset(0);
+  const sector=read(api.miner_roam(.2),rows);
+  check(!sector[58] && !sector[10],'guidance activated during a timed sector');
+  report.textContent='PASS — autopilot, horizon, live handoff, showcase, free flight, sight, breakup, tractor range, cargo mass, ' +
+    'coasting half turn, powered brake, frame rate, pitch and roll, nose camera, ' +
+    'three sector starts at both aspect ratios.';
+</script>
+</html>

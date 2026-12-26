@@ -1,0 +1,19 @@
+[package]
+name = "t01_line"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[build-dependencies]
+forma-core = { path = "../../../../FormaRust/crates/forma-core" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+debug = 0

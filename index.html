@@ -1,23 +1,680 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engineering portfolio — Isayah Culbertson</title><link rel="stylesheet" href="style.css"></head><body><nav><a href="index.html"><strong>Isayah Culbertson</strong></a><div><a href="index.html#projects">Simulator</a> · <a href="#games">Games</a> · <a href="#demos">Demos</a> · <a href="#tutorials">Tutorials</a> · <a href="https://github.com/isayahc">GitHub</a></div></nav><main><section class="hero"><small>Engineering · Open source · Physical systems</small><h1>Designing and verifying the physical world.</h1><p>Building reusable infrastructure across mechanical design, robotics, manufacturing and spatial simulation.</p><a href="https://github.com/Mapped-Assembly">Explore Mapped Assembly ↗</a></section><h2 id="projects">Interactive simulation</h2>
-<div class="grid">
-<article class="project"><a href="projects/north-pole.html"><img src="projects/polar-crew.png" alt="Santa and the elves in the North Pole simulator" loading="lazy"></a><div class="info"><small>Interactive simulation · FormaRust + MuJoCo</small><h3><a href="projects/north-pole.html">North Pole simulator</a></h3><p>Follow a shipment from the docks to Santa’s sleigh. Tap an elf to see what they’re doing, or head to the workshop to watch each toy part get weighed and assembled.</p><a href="projects/north-pole.html">Launch simulator →</a> · <a href="projects/north-pole-notices.txt">Credits</a></div></article>
-</div>
-<h2 id="games">Games</h2>
-<div class="grid">
-<article class="project"><a href="projects/corebreak.html"><img src="projects/corebreak.webp" alt="COREBREAK on the Red Basin battlefield" loading="lazy"></a><div class="info"><small>Real-time strategy · AI agents</small><h3><a href="projects/corebreak.html">COREBREAK</a></h3><p>Pilot a mech, send miners for scrap and build an army to breach the enemy core. Watch the AI replays to see how a false alarm changed a match.</p><div class="game-links"><a href="projects/corebreak.html">Play COREBREAK →</a><a href="projects/corebreak-review.html">Review AI matches</a></div></div></article>
-<article class="project"><a href="projects/sentinel-arena.html"><img src="projects/sentinel-arena.webp" alt="Azure and Ember face off with glowing blades at sunset" loading="lazy"></a><div class="info"><small>3D combat · WebAssembly</small><h3><a href="projects/sentinel-arena.html">Sentinel Arena</a></h3><p>Fight a best-of-three duel on a rooftop at sunset. Time a parry, break your rival’s guard or let two AI fighters take the controls.</p><div class="game-links"><a href="projects/sentinel-arena.html">Play Sentinel Arena →</a></div></div></article>
-<article class="project" id="sentinel-rift"><a href="projects/sentinel-rift.html"><img src="projects/sentinel-rift.webp" alt="Azure and Ember Sentinels fighting in the middle lane" loading="lazy"></a><div class="info"><small>3v3 MOBA · Rust + WebAssembly</small><h3><a href="projects/sentinel-rift.html">Sentinel Rift</a></h3><p>Lead two AI allies down one of three lanes, break a tower and destroy the enemy core. Watch the bots play or take over mid-match. A live FPS counter shows how smoothly the battle runs on your device.</p><div class="game-links"><a href="projects/sentinel-rift.html">Play Sentinel Rift →</a></div></div></article>
-<article class="project" id="yeshi"><a href="projects/yeshi.html"><img src="projects/yeshi.webp" alt="Lanterns lighting the market stalls in Yèshì" loading="lazy"></a><div class="info"><small>3D exploration · Mandarin</small><h3><a href="projects/yeshi.html">Yèshì 夜市 — Night Market Mandarin</a></h3><p>Serve six orders at a night market. Listen to each syllable, match its tone and meaning, then head to the supermarket to build your Mandarin phrasebook.</p><div class="game-links"><a href="projects/yeshi.html">Play Yèshì →</a></div></div></article>
-</div>
-<h2 id="demos">Prerendered demos</h2>
-<div class="grid">
-<article class="project"><a href="projects/smart-textile.html"><img src="smart-textile-v3-interaction.gif" alt="Smart textile wearable animation" loading="lazy"></a><div class="info"><small>Human-machine interaction</small><h3><a href="projects/smart-textile.html">Smart textile wearable</a></h3><p>Many physical products require a human to operate them. I wanted to test whether our engineering system could represent a wearer and a wearable as one interacting physical system, without inventing a separate textile-specific IR.</p><a href="projects/smart-textile.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/dual-arm.html"><img src="two-arm-shirt.gif" alt="Dual-arm robotics animation" loading="lazy"></a><div class="info"><small>Robotic manipulation</small><h3><a href="projects/dual-arm.html">Dual-arm robotics</a></h3><p>I wanted to see whether two robot arms could coordinate a textile-handling task, extending beyond single-arm pick-and-place demonstrations.</p><a href="projects/dual-arm.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/pallet-unloading.html"><img src="two-pallets-unloading.gif" alt="Pallet unloading system animation" loading="lazy"></a><div class="info"><small>Industrial logistics</small><h3><a href="projects/pallet-unloading.html">Pallet unloading system</a></h3><p>I wanted to explore a material-handling machine that could move two pallets to or from a truck, with a 500 kg payload design target.</p><a href="projects/pallet-unloading.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/rice-workcell.html"><img src="rice-workcell.gif" alt="Rice manufacturing workcell animation" loading="lazy"></a><div class="info"><small>Process engineering</small><h3><a href="projects/rice-workcell.html">Rice manufacturing workcell</a></h3><p>I wanted to test whether the same infrastructure could represent a familiar physical process without depending on a robot-specific controller.</p><a href="projects/rice-workcell.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/chemical-workcell.html"><img src="chemical-workcell-moving.gif" alt="Chemical process workcell animation" loading="lazy"></a><div class="info"><small>Physical process verification</small><h3><a href="projects/chemical-workcell.html">Chemical process workcell</a></h3><p>I wanted to prove that physical process modeling and verification could be independent of robotics, with operations that could be performed by humans, virtual models or machines.</p><a href="projects/chemical-workcell.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/residential-kitchen.html"><img src="kitchen-v3-orbit.gif" alt="Residential kitchen reconstruction animation" loading="lazy"></a><div class="info"><small>Spatial engineering</small><h3><a href="projects/residential-kitchen.html">Residential kitchen reconstruction</a></h3><p>I wanted to benchmark general-purpose spatial engineering infrastructure against specialized interior-design software using reference images of a residential kitchen.</p><a href="projects/residential-kitchen.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/humanoid-kitchen.html"><img src="g1-kitchen-walking.gif" alt="Humanoid kitchen benchmark animation" loading="lazy"></a><div class="info"><small>Physical AI</small><h3><a href="projects/humanoid-kitchen.html">Humanoid kitchen benchmark</a></h3><p>I wanted to evaluate whether an arbitrary humanoid could operate within the reconstructed kitchen, rather than limiting the runtime to the SO-101 arm. The intended task was retrieving, washing and serving lettuce.</p><a href="projects/humanoid-kitchen.html">Read engineering case study →</a></div></article>
-<article class="project"><a href="projects/mechanical-assembly.html"><img src="spinner-verification-preview.gif" alt="Mechanical assembly verification animation" loading="lazy"></a><div class="info"><small>Computational geometry</small><h3><a href="projects/mechanical-assembly.html">Mechanical assembly verification</a></h3><p>I wanted to move beyond assembled and exploded CAD views to determining whether components could actually be inserted in the intended order and satisfy geometric constraints.</p><a href="projects/mechanical-assembly.html">Read engineering case study →</a></div></article>
-</div>
-<section id="tutorials"><h2>Tutorials</h2><p><a href="tutorials/gmi-openforma/">Build a SCARA pick-and-place scene with OpenCode and OpenForma</a></p></section><footer>Portfolio preview · Simulation and visualization are not evidence of physical deployment.</footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isayah Culbertson — Mapped Assembly</title>
+  <meta name="description" content="Fly a mining drone, take apart its CAD model and experiment with robotics, manufacturing and autonomous agents. An interactive engineering portfolio by Isayah Culbertson.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff742e' d='M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="lunar/viewer.css">
+  <link rel="stylesheet" href="lunar/miner.css">
+  <link rel="stylesheet" href="exhibits/bench/bench.css">
+  <link rel="stylesheet" href="exhibits/scara/scara.css">
+  <link rel="stylesheet" href="exhibits/factory/factory.css">
+  <link rel="stylesheet" href="exhibits/arena/arena.css">
+  <script defer src="home.js"></script>
+  <script defer src="vendor/cell-three.js"></script>
+  <script defer src="lunar/ma07.js"></script>
+  <script defer src="lunar/drone.js"></script>
+  <script defer src="lunar/space.js"></script>
+  <script defer src="lunar/field.js"></script>
+  <script defer src="lunar/miner.js"></script>
+  <script defer src="lunar/stage.js"></script>
+  <script defer src="lunar/viewer.js"></script>
+  <script defer src="exhibits/bench/bench.js"></script>
+  <script defer src="exhibits/scara/traces.js"></script>
+  <script defer src="exhibits/scara/scara.js"></script>
+  <script defer src="exhibits/factory/factory.js"></script>
+  <script defer src="exhibits/arena/arena.js"></script>
+</head>
+<body>
+  <a href="#projects" class="skip">Skip to project library</a>
+  <header class="site-head">
+    <div class="topline">
+      <a class="wordmark" href="#main" aria-label="Mapped Assembly home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M1 11 19 1l7 4L8 15v17l-7-4zM11 17 29 7l9 5v16l-7 4V16l-5 3v16l-6 4-9-5z"/>
+        </svg>
+        <span>Mapped Assembly<small>by Isayah Culbertson</small></span>
+      </a>
+      <button id="menu" aria-expanded="false" aria-controls="links" hidden>Menu</button>
+      <nav id="links" aria-label="Main">
+        <a href="#build">How it was built</a>
+        <a href="#verification">Experiments</a>
+        <a href="#projects">Library</a>
+        <a href="#development">Open source</a>
+        <a href="#about">About</a>
+      </nav>
+      <a class="source" href="https://github.com/isayahc">
+        GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+    </div>
+  </header>
+  <main id="main">
+    <section id="lunar" aria-labelledby="mission-name">
+      <picture class="still">
+        <source media="(max-aspect-ratio: 4/5)" srcset="lunar/portrait.webp">
+        <img src="lunar/landscape.webp" fetchpriority="high" alt="The MA-07 mining drone fires its pulse laser at a gold-veined asteroid in a planetary ring.">
+      </picture>
+      <canvas class="viewport" tabindex="0" aria-label="Mining Drone. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
+      <div class="stage-shade"></div>
+      <div class="landing">
+        <div class="mission">
+          <div class="kicker"><span class="accent-line"></span>01 &nbsp; MA-07 <span class="slash">/</span> <span id="mode">Asteroid belt</span></div>
+          <h1 id="mission-name">Mining Drone</h1>
+          <div class="launch-row">
+            <button id="play-miner" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
+              Take control
+            </button>
+            <a href="#build" class="explore">
+              Inspect the build <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="pilot" hidden>
+          <button type="button" id="cad-parts" hidden>↓ CAD files · STEP + trees</button>
+          <label class="flight-line" hidden>
+            <span id="telemetry"></span>
+            <input id="flight-time" aria-label="Scrub the asteroid mining sequence" type="range" min="0" max="47999" step="1" value="428">
+          </label>
+          <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c-4.2-.5-7-2.4-7-5 0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.1-2.7 3.9-6.5 4.6M7 14l3 3-3 3"/></svg>Drag to orbit</div>
+          <div class="tools" role="group" aria-label="Drone controls">
+            <button class="key" id="full-pilot" type="button" title="Take control" aria-label="Take control">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
+            </button>
+            <button class="key" id="run" type="button" title="Pause" aria-label="Pause">
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>
+              <svg class="start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></svg>
+            </button>
+            <div class="view-menu">
+              <button class="key" id="camera" type="button" aria-label="Choose a camera" aria-expanded="false" aria-controls="cameras">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1.8 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3.2z"/><circle cx="12" cy="13" r="3.6"/></svg>
+                <span>Camera</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
+              </button>
+              <div id="cameras" hidden>
+                <button data-view="track" aria-pressed="true">Tracking</button>
+                <button data-view="orbit" aria-pressed="false">Auto orbit</button>
+                <button data-view="side" aria-pressed="false">Side profile</button>
+                <button data-view="flight" aria-pressed="false">Flight replay</button>
+                <button data-view="top" aria-pressed="false">Overhead</button>
+                <button data-view="pod" aria-pressed="false">Sensor close-up</button>
+              </div>
+            </div>
+            <button class="key" id="split" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+              <span>Explode</span>
+            </button>
+            <button class="key" id="fullscreen" type="button" aria-label="Full screen" title="Full screen">
+              <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+              <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="no-webgl" hidden>3D view unavailable. Showing a still from the scene.</p>
+      </div>
+      <div id="mining-hud" hidden role="dialog" aria-modal="true" aria-label="Space Miner" aria-describedby="mining-help" tabindex="-1">
+        <div id="watch-strip">
+          <span><i class="flight-live"></i>Autopilot</span>
+          <button type="button" id="take-miner" title="Take control (T)">Take control</button>
+          <button type="button" id="leave-watch">Exit</button>
+          <button type="button" id="watch-full" aria-label="Full screen" title="Full screen">
+            <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+            <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+          </button>
+        </div>
+        <div class="flight-bar">
+          <div class="run-name">
+            <div><span class="flight-live"></span>Space Miner <span class="flight-sector"></span></div>
+            <strong id="flight-objective">0 ore</strong>
+            <div class="cargo-line">
+              <div id="flight-cargo" role="progressbar" aria-label="Ore collected" aria-valuenow="0" aria-valuemax="12"><i></i></div>
+              <span id="ore-count">0 mined</span>
+              <span class="flight-clock">00:00.0</span>
+            </div>
+            <div class="readout">
+              <span id="hull" aria-label="Hull"><i></i><i></i><i></i><i></i></span>
+              <b id="fuel-left">100% fuel</b>
+              <b id="ground-speed">0.0 m/s</b>
+            </div>
+          </div>
+          <div class="flight-keys">
+            <button type="button" id="look-miner" aria-label="Steer with mouse (M)" title="Steer with mouse (M)" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7m-7 0h14"/></svg>
+            </button>
+            <button type="button" id="view-miner" aria-label="Nose camera (V)" title="Nose camera (V)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+            <button type="button" id="game-sound" aria-label="Sound" title="Sound" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="muted-path" d="m17 10 5 5m0-5-5 5"/><path class="sound-path" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg>
+            </button>
+            <button type="button" id="game-full" aria-label="Full screen" title="Full screen">
+              <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+              <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+            </button>
+            <button type="button" id="pause-miner" title="Pause game" aria-label="Pause game">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></svg>
+            </button>
+            <button type="button" id="exit-miner" title="Return to the homepage" aria-label="Exit game">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg><span>Exit</span>
+            </button>
+          </div>
+        </div>
+        <div id="mouse-tips"><kbd>V</kbd> Camera <kbd>M</kbd> Cursor <kbd>Esc</kbd> Pause</div>
+        <canvas id="radar" width="288" height="288" aria-label="Radar. Asteroids are circles, loose ore is bright and the drone points up and the square marks launch."></canvas>
+        <div id="damage" aria-hidden="true"></div>
+        <div id="launch-guide" hidden></div>
+        <div id="velocity-vector" aria-label="Direction of travel" hidden><i></i></div>
+        <div id="ore-guide" hidden><i></i><span></span></div>
+        <div id="sight" aria-hidden="true"><i></i></div>
+        <div id="lock" hidden aria-hidden="true"><div class="lock-tag"><i></i><span></span></div></div>
+        <div id="pickup" aria-hidden="true"></div>
+        <div id="miner-tip" role="status" aria-live="polite"></div>
+        <div class="drive-panel">
+          <div id="flight-stick" role="group" aria-label="Drag to thrust">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 15 5-5 5 5m-10 70 5 5 5-5M15 45l-5 5 5 5m70-10 5 5-5 5"/></svg>
+            <i></i>
+          </div>
+          <div id="mining-help">
+            <span class="keyboard-help">
+              <span><kbd>WASD</kbd> Thrust <kbd>Q E</kbd> Roll <kbd>R F</kbd> Vertical <kbd>X</kbd> Brake</span>
+              <span class="steering-help"><span id="input-label">Drag to steer</span> or arrow keys <kbd>V</kbd> Camera <kbd>G</kbd> Fullscreen</span>
+            </span>
+            <span class="touch-help">Drag to thrust</span>
+          </div>
+          <div class="flight-commands">
+            <button type="button" data-held="KeyQ" aria-label="Roll left">↶</button>
+            <button type="button" data-held="KeyR" aria-label="Thrust up">↑</button>
+            <button type="button" data-held="KeyF" aria-label="Thrust down">↓</button>
+            <button type="button" data-held="KeyE" aria-label="Roll right">↷</button>
+            <button type="button" data-held="KeyX">Brake</button>
+          </div>
+          <div class="weapons">
+            <button type="button" id="tractor" data-held="ShiftLeft" aria-label="Hold to attract ore">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4zm0 4h5m6 0h5"/></svg>
+              <span>Tractor</span><kbd>Shift</kbd>
+            </button>
+            <button type="button" id="extract" data-held="Space" aria-label="Fire along sight">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg>
+              <span>Fire</span><kbd>Space</kbd>
+            </button>
+            <div class="heat"><span>Heat</span><div><i></i></div></div>
+          </div>
+        </div>
+        <div class="run-overlay" hidden>
+          <section class="run-sheet">
+            <div class="plate-title">Space Miner <span class="flight-sector"></span></div>
+            <h2 id="run-title">Paused</h2>
+            <p id="run-result"></p>
+            <div class="run-actions">
+              <button type="button" id="continue-miner">Resume</button>
+              <button type="button" id="reset-miner">Restart</button>
+            </div>
+            <div id="watch-options" hidden>
+              <button type="button" id="watch-miner" title="Watch the drone fly (T)">Watch flight <span aria-hidden="true">T</span></button>
+              <label><input id="idle-auto" type="checkbox" checked> Autopilot after 24 s idle</label>
+            </div>
+            <div class="run-links">
+              <button type="button" id="loop-miner">Free flight</button>
+              <button type="button" id="back-miner">← Portfolio</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="anatomy" aria-hidden="true" hidden>
+        <svg class="leaders"></svg>
+        <span data-part="optics">Optical array</span>
+        <span data-part="engine-2">Lift engine</span>
+        <span data-part="antenna">Relay antenna</span>
+        <span data-part="laser">Mining laser</span>
+      </div>
+    </section>
+
+    <nav id="chapters" aria-label="Page sections">
+      <div class="bound">
+        <a href="#lunar"><span>01</span>Drone</a>
+        <a href="#build"><span>02</span>Build</a>
+        <a href="#verification"><span>03</span>Verification</a>
+        <a href="#manufacturing"><span>04</span>Manufacturing</a>
+        <a href="#agents"><span>05</span>Agents</a>
+        <a href="#projects"><span>06</span>Library</a>
+        <a href="#development"><span>07</span>Open source</a>
+        <a href="#about"><span>08</span>About</a>
+      </div>
+    </nav>
+
+    <section id="build" class="chapter" aria-labelledby="build-name">
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>02</b>MA-07 · CAD</div>
+          <h2 id="build-name">How it was built</h2>
+        </div>
+        <div class="bench-caption">
+          <p>Pick a part to inspect it. FormaRust generates the CAD files and the 3D shapes you see in flight from the same design.</p>
+          <a href="https://github.com/isayahc/isayahc.github.io/blob/feature/kinetic-home/lunar/engine/src/bin/cad.rs">CAD source <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+        </div>
+        <div class="bench-grid">
+          <div class="drawing">
+            <div class="draft-label">MA-07 &nbsp; / &nbsp; Assembly</div>
+            <div class="draft-tools">
+              <button id="minus-part" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+              <button id="plus-part" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button id="reset-part" type="button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.4 9.5a9 9 0 1 1 1.4 8"/></svg></button>
+            </div>
+            <canvas id="draft" tabindex="0" aria-label="MA-07 CAD model. Drag to orbit. Select a component, or use the arrow keys to rotate and plus or minus to zoom."></canvas>
+            <p id="bench-fallback" hidden>Open the STEP files in a CAD viewer to inspect this assembly. The interactive view needs JavaScript and WebAssembly.</p>
+            <div class="draft-foot"><span><svg viewBox="0 0 24 24"><path d="M10 17c-5-.5-9-2.5-9-5s5-5 11-5 11 2.3 11 5q0 3-6 4.5m-10-3 3 3.5-3.8 2.8"/></svg>Drag to rotate</span><span id="file-id"></span></div>
+          </div>
+          <div class="inspector">
+            <div class="part-ui">
+              <div class="bench-row"><label for="solid">Parts list</label><span id="solid-number"></span></div>
+              <div class="part-line">
+                <select id="solid"></select>
+                <button id="prev-part" type="button" aria-label="Previous part"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                <button id="next-part" type="button" aria-label="Next part"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+              </div>
+              <p id="solid-role" aria-live="polite"></p>
+              <dl>
+                <div><dt>Assembly</dt><dd id="subsystem"></dd></div>
+                <div><dt>Quantity</dt><dd id="pieces"></dd></div>
+                <div><dt>Bounds</dt><dd id="dimension"></dd></div>
+              </dl>
+              <div id="separation">
+                <div class="bench-row"><label for="spread">Separation</label><output id="spread-value" for="spread">80%</output></div>
+                <input type="range" min="0" max="100" value="80" id="spread">
+              </div>
+              <div class="part-options">
+                <button type="button" id="separate">Assemble</button>
+                <button type="button" id="single" aria-pressed="false">Isolate part</button>
+              </div>
+            </div>
+            <button id="cad-kit" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download STEP + feature trees</button>
+          </div>
+        </div>
+        <div class="bench-note">
+          <p><b id="solid-count">29</b> solid designs, <b id="occurrences">62</b> placements. Flight adds lights, cables and surface details. The spacecraft is a concept.</p>
+          <a href="https://github.com/isayahc/isayahc.github.io/tree/feature/kinetic-home/lunar">Read the flight code <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="verification" class="chapter" aria-labelledby="verification-name"><span id="tutorials" class="alias"></span>
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>03</b>SCARA · Pick and place</div>
+          <h2 id="verification-name">Physical verification</h2>
+        </div>
+        <div class="scara-lab" data-gap="5">
+          <div class="scara-workcell">
+            <div class="scara-screen">
+              <canvas width="780" height="562" aria-label="SCARA arm moving a 25 gram cube between two pads. Replay and scrub the transfer below.">A two-link arm must set the cube on a pad before letting go.</canvas>
+              <div class="scara-phase"><span></span><b>Release blocked</b></div>
+              <button type="button" class="scara-full" aria-label="Enter fullscreen" title="Fullscreen">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+              </button>
+            </div>
+            <div class="scara-transport">
+              <button type="button" class="scara-play" aria-label="Replay transfer" title="Replay transfer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9a8 8 0 1 1-2-3L20 8m0-5v6h-6"/></svg>
+                <span>Replay</span>
+              </button>
+              <input type="range" min="0" max="152" value="152" class="scara-track" aria-label="Transfer time">
+              <output class="scara-time" aria-live="off">12.16 s</output>
+              <button type="button" class="scara-rate" aria-label="Playback speed, 3 times" title="Change playback speed">3×</button>
+            </div>
+          </div>
+          <div class="scara-controls">
+            <h3>Will the arm let go?</h3>
+            <p>Change the release height. The SCARA arm follows the same path until it lowers the cube onto the receiving pad.</p>
+            <div class="scara-options" role="group" aria-label="Release height above the receiving pad">
+              <button type="button" aria-pressed="false" data-scenario="0">Flush <span>0 mm</span></button>
+              <button type="button" aria-pressed="true" data-scenario="1">Raised <span>5 mm</span></button>
+            </div>
+            <div class="scara-result" role="status">
+              <div class="scara-cut">
+                <svg class="scara-detail" viewBox="0 0 146 103" aria-hidden="true">
+                  <g class="scara-object">
+                    <rect x="39" y="10" width="57" height="57" rx="3" fill="#fd752d"/>
+                    <path d="M42 12H93" stroke="#ffa36a" stroke-width="2"/>
+                    <path class="scara-fingers" d="M28 0V51h11V0M96 0V51h11V0" fill="#263039"/>
+                  </g>
+                  <rect x="0" y="77" width="135" height="14" rx="2" fill="#9faeb7"/>
+                  <path d="M0 78h135" stroke="#25343e" stroke-width="2"/>
+                  <g class="scara-dim" stroke="#bf410e" fill="none"><path d="M101 67h38m-12 0V47m0 30v25M124 62l3 5 3-5m-6 20 3-5 3 5"/></g>
+                </svg>
+                <div><div class="scara-mark">Release blocked</div><p>The gap exceeds the 3 mm tolerance. The jaws stay closed.</p></div>
+              </div>
+              <dl class="scara-summary">
+                <div><dt>Final holder</dt><dd>Gripper</dd></div>
+                <div><dt>On target</dt><dd>0 g</dd></div>
+                <div><dt>Return</dt><dd>Pending</dd></div>
+              </dl>
+            </div>
+            <p class="scara-note">OpenForma checks the cube’s four bottom corners against the pad. This simulation leaves friction and grip force untested.</p>
+            <div class="scara-links">
+              <a href="tutorials/gmi-openforma/index.html">Build the SCARA <span aria-hidden="true">→</span></a>
+              <a href="https://github.com/Mapped-Assembly/OpenForma/blob/40f5c6b0c957fb008830620c356f3dcd73faa2c0/forma_core/processes/execution/interactions.py#L190-L217">Inspect the check <span aria-hidden="true"><svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="manufacturing" class="chapter" aria-labelledby="manufacturing-name">
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>04</b>T–01 · Heater inserts</div>
+          <h2 id="manufacturing-name">Manufacturing systems</h2>
+        </div>
+        <div class="mf-line">
+          <div class="mf-intro">
+            <p>Follow a T–01 heater panel from the fabric roll to electrical testing. Stop the tester and watch the queue fill.</p>
+            <a href="projects/thermal-vest.html">Open the thermal vest <span aria-hidden="true"><svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+          </div>
+          <div class="mf-console">
+            <div class="mf-top">
+              <div class="mf-state"><i></i><span role="status" id="mf-status">Line running</span></div>
+              <div class="mf-transport">
+                <button id="mf-play" title="Pause line" aria-label="Pause line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button>
+                <button id="mf-speed" title="Change simulation speed">8×</button>
+                <button id="mf-reset" title="Start a new roll" aria-label="Start a new roll"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 .9 6.4"/></svg></button>
+              </div>
+            </div>
+            <div class="mf-stage">
+              <canvas id="mf-view" role="img" aria-label="Cutting press, moving stitch head, two waiting positions and an electrical tester on one conveyor.">The interactive model requires a browser with Canvas and WebAssembly.</canvas>
+            </div>
+            <div class="mf-modes" role="group" aria-label="Inspect manufacturing stations">
+              <button aria-pressed="true">Line</button><button aria-pressed="false">Cut</button><button aria-pressed="false">Stitch</button><button aria-pressed="false">Test</button>
+            </div>
+            <div class="mf-controls">
+              <dl>
+                <div><dt>Started</dt><dd id="mf-started">—</dd></div>
+                <div><dt>On line</dt><dd id="mf-work">—</dd></div>
+                <div><dt>Finished</dt><dd id="mf-made">—</dd></div>
+                <div><dt>Last 60 s</dt><dd><span id="mf-rate">—</span><span class="mf-unit"> / min</span></dd></div>
+              </dl>
+              <button id="mf-stop">Stop tester</button>
+            </div>
+          </div>
+          <div class="mf-under">
+            <div id="mf-info">Each finished panel carries 854 mm of conductive thread.</div>
+            <details>
+              <summary>Model details</summary>
+              <p>FormaRust plans the cut, stitch and test sequence using the chest insert design. The Rust simulation tracks individual panels, two waiting positions before the tester and a 120-panel roll. The first view starts 176 simulated seconds into production. Reset starts with an empty conveyor.</p>
+              <p>Each transfer takes 6 seconds. Cutting and stitching each take 18 seconds, and testing takes 10.5 seconds. The tester checks the nominal 7.86 Ω design. All panels are assumed intact. The timings and machine geometry are illustrative.</p>
+              <span id="mf-material"></span>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="agents" class="chapter" aria-labelledby="agents-name">
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>05</b>COREBREAK · Match replays</div>
+          <h2 id="agents-name">Autonomous agents</h2>
+        </div>
+        <p class="match-intro">What happens when an agent misreads the game? Compare COREBREAK replays before and after correcting the input.</p>
+        <div class="cb-experiment">
+          <div class="cb-replay">
+            <div class="cb-scores">
+              <div class="cb-team cb-blue">
+                <div><b>Planner</b><span>1,350 HP</span></div><i><i></i></i>
+                <span>Defend home + tower</span>
+              </div>
+              <span class="cb-vs" aria-hidden="true">VS</span>
+              <div class="cb-team cb-red">
+                <div><b>Random</b><span>1,313.2 HP</span></div><i><i></i></i>
+                <span>Capture center + worker</span>
+              </div>
+            </div>
+            <div class="cb-map">
+              <canvas width="1408" height="648" aria-label="Red Basin tactical replay. Blue starts on the left and red on the right. The central relay fires on the opposing core after 14 seconds of control."></canvas>
+              <div class="cb-loading" role="status">Loading replay…</div>
+              <div class="cb-result" hidden></div>
+            </div>
+            <div class="cb-transport">
+              <button type="button" class="cb-play" aria-label="Play replay" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>
+              </button>
+              <span class="cb-time">0:12</span>
+              <div class="cb-track">
+                <div class="cb-rail" aria-hidden="true"><i></i></div>
+                <input type="range" min="0" max="2813" value="360" step="1" aria-label="Replay time" disabled>
+              </div>
+              <span class="cb-end">1:34</span>
+              <button type="button" class="cb-speed" aria-label="Change replay speed" disabled>6×</button>
+            </div>
+          </div>
+          <div class="cb-review">
+            <div class="cb-label">COREBREAK <span>Red Basin</span></div>
+            <label class="cb-picker"><select aria-label="Compare two COREBREAK policies" disabled>
+              <option>Planner vs Random</option>
+              <option>Hybrid vs Random</option>
+              <option>Qwen vs Random</option>
+            </select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></label>
+            <div class="cb-runs" role="group" aria-label="Select a replay">
+              <button type="button" aria-pressed="true" disabled>Original</button>
+              <button type="button" aria-pressed="false" disabled>Fixed input</button>
+            </div>
+            <div class="cb-report" aria-live="polite" aria-atomic="true">
+              <h3>A decimal changed the winner.</h3>
+              <p>At 0:12, Planner read the 2 in 1,313.2 enemy HP as two threats at home. It defended its base while Random took the relay.</p>
+              <div class="cb-winner"><span>Random won</span><span>5–0 relay strikes</span></div>
+            </div>
+            <div class="cb-links">
+              <a href="projects/corebreak-review.html">Review all matches <span aria-hidden="true"><svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+              <a href="projects/corebreak.html">Play COREBREAK <span aria-hidden="true"><svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+            </div>
+          </div>
+        </div>
+        <details class="cb-method">
+          <summary>How the comparison works</summary>
+          <div>
+            <p>Every 12 simulated seconds, each team picks a strategy and purchase. The four policies share the same unit controls. Planner uses fixed rules, Qwen uses Qwen2.5-1.5B-Instruct, Hybrid averages their normalized scores and Random samples legal actions uniformly.</p>
+            <p>Holding the central relay for 14 seconds triggers a 320 HP strike. Colored marks on the timeline show which side fired. The tactical map interpolates positions sampled twice a second from MuJoCo replays. Orders and core damage come from the logs.</p>
+            <p>Each pairing used one seed with sides reversed. An input parser error affected six of the twelve original games. Two affected games have same-side reruns with the parser fixed. The results describe these games only.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section id="projects" class="chapter" aria-labelledby="projects-name">
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>06</b>Selected work</div>
+          <h2 id="projects-name">Project library</h2>
+        </div>
+        <span id="games" class="alias"></span><span id="design" class="alias"></span><span id="simulation" class="alias"></span><span id="agent-projects" class="alias"></span><span id="demos" class="alias"></span>
+        <div id="catalog-controls" hidden>
+          <nav class="filters" aria-label="Filter project library">
+            <a href="#projects" data-filter="all" aria-current="true">All</a>
+            <a href="#design" data-filter="design">Design</a>
+            <a href="#simulation" data-filter="simulation">Simulation</a>
+            <a href="#agent-projects" data-filter="agents">Agents</a>
+            <a href="#games" data-filter="games">Games</a>
+            <a href="#demos" data-filter="demos">Recorded demos</a>
+          </nav>
+          <label class="lookup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="query" aria-label="Search the project library" placeholder="Search projects">
+          </label>
+        </div>
+        <div class="grid" id="catalog">
+          <article data-tags="design simulation">
+            <a href="projects/thermal-vest.html">
+              <img loading="lazy" src="images/thermal-vest.webp" alt="">
+              <small>Interactive 3D · Smart textiles</small>
+              <h3>T–01 thermal vest</h3>
+            </a>
+            <p>Cut a conductive thread, track the cooling panel and inspect the fabric layers.</p>
+          </article>
+          <article data-tags="simulation">
+            <a href="projects/north-pole.html">
+              <img loading="lazy" src="projects/polar-crew.png" alt="">
+              <small>Interactive simulator</small>
+              <h3>North Pole simulator</h3>
+            </a>
+            <p>Track cargo from the docks to Santa’s sleigh and inspect the elves at work.</p><a class="extra" href="projects/north-pole-notices.txt">Credits</a>
+          </article>
+          <article data-tags="design simulation">
+            <a href="gripper.html">
+              <img loading="lazy" src="images/robot.webp" alt="">
+              <small>Interactive 3D</small>
+              <h3>MA gripper</h3>
+            </a>
+            <p>Slow down a gear transfer and watch an industrial arm load a rotary table.</p>
+          </article>
+          <article data-tags="games agents">
+            <a href="projects/sentinel-arena.html">
+              <img loading="lazy" src="projects/sentinel-arena.webp" alt="">
+              <small>Playable game</small>
+              <h3>Sentinel Arena</h3>
+            </a>
+            <p>Time your parries in a rooftop duel or watch two AI fighters face off.</p>
+          </article>
+          <article data-tags="agents simulation demos">
+            <a href="projects/humanoid-kitchen.html">
+              <img loading="lazy" src="images/g1-kitchen-walking.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Humanoid kitchen benchmark</h3>
+            </a>
+            <p>Explore how a humanoid fits and moves in a reconstructed kitchen.</p>
+          </article>
+          <article data-tags="design demos">
+            <a href="projects/mechanical-assembly.html">
+              <img loading="lazy" src="images/spinner-verification-preview.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Mechanical assembly verification</h3>
+            </a>
+            <p>Inspect the insertion order of the bearings in a fidget spinner.</p>
+          </article>
+          <article data-tags="simulation demos">
+            <a href="projects/rice-workcell.html">
+              <img loading="lazy" src="images/rice-workcell.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Rice manufacturing workcell</h3>
+            </a>
+            <p>Trace the steps of rice preparation through a simulated workcell.</p>
+          </article>
+          <article data-tags="agents simulation demos">
+            <a href="projects/dual-arm.html">
+              <img loading="lazy" src="images/two-arm-shirt.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Dual-arm robotics</h3>
+            </a>
+            <p>Watch two robot arms coordinate their movements to handle a shirt.</p>
+          </article>
+          <article data-tags="games agents">
+            <a href="projects/sentinel-rift.html">
+              <img loading="lazy" src="projects/sentinel-rift.webp" alt="">
+              <small>Playable game</small>
+              <h3>Sentinel Rift</h3>
+            </a>
+            <p>Join two AI allies in a three-lane battle or take over midway through.</p>
+          </article>
+          <article data-tags="simulation demos">
+            <a href="projects/pallet-unloading.html">
+              <img loading="lazy" src="images/two-pallets-unloading.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Pallet unloading system</h3>
+            </a>
+            <p>Follow a truck unloading sequence with a 500 kg target load.</p>
+          </article>
+          <article data-tags="design demos">
+            <a href="projects/smart-textile.html">
+              <img loading="lazy" src="images/smart-textile-v3-interaction.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Wearable interaction</h3>
+            </a>
+            <p>See a wearer operate the controls on a smart garment.</p>
+          </article>
+          <article data-tags="games">
+            <a href="projects/yeshi.html">
+              <img loading="lazy" src="projects/yeshi.webp" alt="">
+              <small>Playable game</small>
+              <h3>Yèshì · Night Market Mandarin</h3>
+            </a>
+            <p>Practice Mandarin tones as you serve six orders at a night market.</p>
+          </article>
+          <article data-tags="simulation demos">
+            <a href="projects/chemical-workcell.html">
+              <img loading="lazy" src="images/chemical-workcell-moving.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Chemical process workcell</h3>
+            </a>
+            <p>Follow changes in mass and inventory as a workcell mixes materials.</p>
+          </article>
+          <article data-tags="design demos">
+            <a href="projects/residential-kitchen.html">
+              <img loading="lazy" src="images/kitchen-v3-orbit.webp" alt="">
+              <small>Recorded demo</small>
+              <h3>Residential kitchen reconstruction</h3>
+            </a>
+            <p>Inspect a kitchen reconstructed from reference photos.</p>
+          </article>
+        </div>
+        <div class="catalog-end">
+          <span id="matches" role="status"></span>
+          <button type="button" id="more" aria-controls="catalog" hidden>Show all projects</button>
+          <button type="button" id="clear-search" hidden>Clear filters</button>
+        </div>
+      </div>
+    </section>
+    <section id="development" class="chapter" aria-labelledby="development-name">
+      <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>07</b>Mapped Assembly</div>
+          <h2 id="development-name">Open-source ecosystem</h2>
+        </div>
+        <div class="repos">
+          <a href="https://github.com/Mapped-Assembly/FormaRust">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="m30 3 24 14v27L30 57 6 44V17zM6 17l24 14 24-14M30 31v26"/><path class="trace" d="m17 13 13-7 13 7-13 8zM11 27l13 8v13l-13-7zM36 35l13-8v14l-13 7z"/></svg>
+            <div><h3>FormaRust</h3><p>Build solids and run simulations in Rust. The drone’s STEP files and the geometry you rotate above come from the same design.</p></div>
+            <span>Geometry &amp; runtime <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span>
+          </a>
+          <a href="https://github.com/Mapped-Assembly/OpenForma">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M7 49h46v7H7zM14 49V22h10v27M19 11h24v10H19M43 21v11m-7 7v-7h14v7"/><circle cx="19" cy="16" r="8"/><circle cx="43" cy="16" r="5"/><path class="trace" d="M39 38h8v8h-8z"/></svg>
+            <div><h3>OpenForma</h3><p>Describe how a machine acts on a part. Its interaction checks decide whether the SCARA arm can release the cube.</p></div>
+            <span>Machines &amp; processes <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span>
+          </a>
+          <a href="https://github.com/Mapped-Assembly/OpenIndustries">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><rect x="4" y="8" width="52" height="39" rx="4"/><path d="M30 47v7m-14 0h28M4 17h52M9 12.5h1m4 0h1m4 0h1"/><path class="trace" d="m30 21 10 5v11l-10 5-10-5V26zM20 26l10 5 10-5M30 31v11"/></svg>
+            <div><h3>OpenIndustries</h3><p>Explore equipment and factory layouts in a browser. Inspect how individual machines fit together in a shared 3D workspace.</p></div>
+            <span>3D visualization <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span>
+          </a>
+        </div>
+        <a class="repo-link" href="https://github.com/Mapped-Assembly">See all Mapped Assembly repositories <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer id="about" class="chapter" aria-labelledby="about-name">
+    <div class="bound">
+        <div class="chapter-heading">
+          <div class="folio"><b>08</b>Brooklyn, New York</div>
+          <h2 id="about-name">About Isayah</h2>
+        </div>
+        <div class="bio">
+          <div>
+            <h3>Isayah Culbertson</h3>
+            <p>I’m a software engineer in Brooklyn. I build open-source tools for designing machines, simulating how they work and testing how AI agents control them.</p>
+            <p>I’m looking for engineering work in New York City.</p>
+            <div class="contact">
+              <a class="mail" href="mailto:isayahculbertson@gmail.com">Email me <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+              <a href="Isayah-Culbertson-Resume.pdf" download>Résumé ↓</a>
+              <a href="https://github.com/isayahc">GitHub <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+              <a href="https://www.linkedin.com/in/isayahc/">LinkedIn <svg aria-hidden="true" class="go-out" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+            </div>
+          </div>
+          <div class="experience">
+            <h4>Selected experience</h4>
+            <dl>
+              <div><dt>Mapped Assembly<small>Open-source engineering</small></dt><dd>2026 – present</dd></div>
+              <div><dt>Magic Cabinet<small>Software engineering · Document intelligence</small></dt><dd>2024 – 2026</dd></div>
+              <div><dt>Genspace Community Biolab<small>Research member · Data analysis</small></dt><dd>2023 – present</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="end-line"><a href="mailto:isayahculbertson@gmail.com">isayahculbertson@gmail.com</a><a href="#lunar">Back to the drone ↑</a></div>
+    </div>
+  </footer>
+</body>
+</html>
