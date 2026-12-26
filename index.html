@@ -20,9 +20,9 @@
   <script defer src="lunar/space.js?v=canvas1"></script>
   <script defer src="lunar/field.js?v=canvas1"></script>
   <script defer src="lunar/miner.js"></script>
-  <script defer src="lunar/software.js?v=canvas1"></script>
-  <script defer src="lunar/stage.js?v=canvas1"></script>
-  <script defer src="lunar/viewer.js?v=canvas1"></script>
+  <script defer src="lunar/software.js?v=shoulder1"></script>
+  <script defer src="lunar/stage.js?v=shoulder1"></script>
+  <script defer src="lunar/viewer.js?v=shoulder1"></script>
   <script defer src="exhibits/bench/bench.js?v=canvas1"></script>
   <script defer src="exhibits/scara/traces.js"></script>
   <script defer src="exhibits/scara/scara.js"></script>
@@ -56,7 +56,7 @@
     <section id="lunar" aria-labelledby="mission-name">
       <picture class="still">
         <source media="(max-aspect-ratio: 4/5)" srcset="lunar/portrait.webp">
-        <img src="lunar/landscape.webp" fetchpriority="high" alt="The MA-07 mining drone fires its pulse laser at a gold-veined asteroid in a planetary ring.">
+        <img src="lunar/landscape.webp" fetchpriority="high" alt="View over the MA-07 mining drone’s right shoulder toward a gold-veined asteroid.">
       </picture>
       <canvas class="viewport" tabindex="0" aria-label="Mining Drone. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
       <div class="stage-shade"></div>
@@ -96,6 +96,7 @@
               </button>
               <div id="cameras" hidden>
                 <button data-view="track" aria-pressed="true">Tracking</button>
+                <button data-view="front" aria-pressed="false">Front view</button>
                 <button data-view="orbit" aria-pressed="false">Auto orbit</button>
                 <button data-view="side" aria-pressed="false">Side profile</button>
                 <button data-view="flight" aria-pressed="false">Flight replay</button>

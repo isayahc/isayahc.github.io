@@ -13,7 +13,8 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const home = { yaw: .416, pitch: .131, zoom: 1, detail: 0 };
   const presets = {
-    track: home,
+    track: L.shoulder,
+    front: home,
     orbit: { ...home, pitch: .278, zoom: 1.14 },
     flight: { ...home, yaw: .748, pitch: .335, zoom: 1.11 },
     top: { ...home, yaw: 0, pitch: 1.527, zoom: 1.392 },

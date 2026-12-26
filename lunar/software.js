@@ -202,7 +202,9 @@
         }
       }
       const frame=drone.hull.frame;
-      body(ctx,cam,frame,state.game?0:state.split);
+      // From behind, the drone occludes the beam between its nose and the rock.
+      const rear=game && !game.optics && point.copy(cam.position).applyQuaternion(game.inverse).z>0;
+      if(!rear)body(ctx,cam,frame,state.game?0:state.split);
       // Thrusters are animated by the same per-nozzle power as the GPU path.
       frame.traverseVisible(obj=>{
         if(!obj.isMesh || !obj.material.transparent || !obj.material.map)return;
@@ -225,10 +227,11 @@
           ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(b.x,b.y);
           ctx.strokeStyle='#1edbff';ctx.lineWidth=max(3,h*.009);ctx.shadowColor='#09baff';ctx.shadowBlur=14;ctx.stroke();
           ctx.lineWidth*=.4;ctx.strokeStyle='#fff';ctx.stroke();
-          halo(b.x,b.y,h*.075,'#84fffc');
+          halo(b.x,b.y,min(w,h)*.075,'#84fffc');
           ctx.restore();
         }
       }
+      if(rear)body(ctx,cam,frame,state.game?0:state.split);
     }
     return {setSize,draw};
   };

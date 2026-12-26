@@ -4,6 +4,8 @@
   const { min, max, sin, cos, PI } = Math;
   const clamp = (v, lo, hi) => max(lo, min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
+  // Camera-local +Z is behind the drone. Offset toward its right shoulder.
+  L.shoulder = {yaw: PI+.39, pitch:.37, zoom:.78, detail:0};
   function stage(canvas, software = false) {
     const small = matchMedia('(max-width: 780px)').matches;
     const renderer = software ? L.software(canvas) : new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -46,7 +48,7 @@
       if (canvas.width !== x || canvas.height !== y) renderer.setSize(x, y, false);
     }
     const follow=scene.quaternion.clone(), rotation=scene.quaternion.clone();
-    const home={yaw:.416,pitch:.131,zoom:1,split:0,detail:0};
+    const home={...L.shoulder,split:0};
     let tracking=false, boarding=null;
     const shortest = x => Math.atan2(sin(x),cos(x));
     function liveCamera(state,game,blend){
@@ -69,15 +71,19 @@
       const {yaw,pitch,zoom,split,detail=0}=pose;
       const auto=!page || state.tracking;
       let orbit=shortest(yaw-PI);
+      // Ease the framing back to center as the visitor orbits away from the stern.
+      let shoulder=max(0,cos(orbit))**2*(1-split)*(1-detail);
       let pitchAngle=min(1.55,pitch+.099*split+mobile*.111*max(0,1-pitch*1.5));
       let dist=lerp(10.94*(1+split*(.438-.065*mobile)),3.91,detail)*zoom;
       let dx=lerp(.098,.078,mobile)*(1-split)*(1-detail);
       let dy=lerp(-.057,-.068,mobile)-.017*split;
       if(!page){dx*=.14;dy*=.14;}
+      dx=lerp(dx,page ? .035*(1-mobile) : 0,shoulder);
+      dy=lerp(dy,page ? lerp(.089,.046,mobile) : .16,shoulder);
       if(page || game.row[58]) {
-        boarding={orbit,pitchAngle,dist,dx,dy};
+        boarding={orbit,pitchAngle,dist,dx,dy,shoulder};
       } else if(boarding) {
-        ({orbit,pitchAngle,dist,dx,dy}=boarding);
+        ({orbit,pitchAngle,dist,dx,dy,shoulder}=boarding);
       }
       const d=lerp(Math.hypot(side,back,rise),dist,blend);
       const el=lerp(Math.atan2(rise,Math.hypot(side,back)),pitchAngle,blend);
@@ -95,7 +101,7 @@
       if(detail)target.lerp(drone.hull.optics.getWorldPosition(new T.Vector3()),detail*blend);
       camera.lookAt(target);
       const scale=max(1,(1.69-.12*mobile)/aspect);
-      camera.fov=360/PI*Math.atan(lerp(ty,.3057*scale,blend));
+      camera.fov=360/PI*Math.atan(lerp(ty,(.3057+.169*shoulder)*scale,blend));
       camera.setViewOffset(w,h,-w*dx*blend,-h*dy*blend,w,h);
       camera.updateProjectionMatrix();
     }
