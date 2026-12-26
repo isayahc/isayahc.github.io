@@ -36,12 +36,12 @@
     const analyzing = view === 'gait';
     host.classList.toggle('gait', analyzing);
     find('.stride-line').hidden = !analyzing;
-    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Tripod gait' : 'Kinematic study';
+    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Tripod gait' : 'FormaRust · WASM';
+    find('#cad-parts').hidden = !target.split;
     for (const button of options.children) {
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
     }
-    find('.hint').hidden = analyzing;
-    find('.hint').style.visibility = !options.hidden || target.split || inspected ? 'hidden' : 'visible';
+    find('.hint').hidden = analyzing || !options.hidden || !!target.split || inspected;
   }
 
   // Attach leader lines to the projected joints. Split the two columns after an orbit
@@ -106,11 +106,10 @@
     if (view !== 'gait') return;
     const { rover, camera } = stage;
     const point = new T.Vector3();
-    let planted = 0;
+    const planted = rover.status.planted;
     rover.legs.forEach((leg, i) => {
       const { chain, joints } = paths[i];
-      const stance = L.footprint(leg.z, leg.shift, state.travel).u <= L.stance;
-      if (stance) planted++;
+      const stance = leg.stance;
       const color = stance ? '#ff8a43' : '#87e6ff';
       const lines = [leg.pivot, leg.femur, leg.shin, leg.shoe].map((object, j) => {
         object.getWorldPosition(point).project(camera);
@@ -126,6 +125,7 @@
       chain.setAttribute('d', 'M' + lines.join(' L'));
       chain.setAttribute('stroke', color);
     });
+    find('#ik-error').textContent = 'Max IK error ' + (rover.status.residual * 1000).toFixed(3) + ' mm';
     count.textContent = planted + ' planted';
     swinging.textContent = 6 - planted + ' swing';
     dial.value = (state.travel / L.step % 1) * 1000;
@@ -161,7 +161,7 @@
     const dt = clamp(elapsed, 0, .086);
     const walking = playing && !target.split && state.split < .002;
     if (walking) {
-      state.travel = (state.travel + dt * .92) % L.length;
+      state.travel = L.api.advance(state.travel, dt);
       if (view === 'orbit') target.yaw += dt * .247;
     }
     // Allow time for shader compilation, then downsample on slower GPUs.
@@ -248,6 +248,17 @@
       // Use a fixed, viewport-sized panel where native full screen is restricted.
     }
   }
+  find('#cad-parts').addEventListener('click', () => {
+    const bytes = Uint8Array.from(atob(window.MA06.cad), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'MA-06-CAD.zip';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
   run.addEventListener('click', togglePlay);
   split.addEventListener('click', explode);
   full.addEventListener('click', fullscreen);
@@ -347,12 +358,13 @@
     sync();
     if (host.classList.contains('full')) fullscreen();
     panel.hidden = labels.hidden = true;
-    host.classList.remove('ready');
+    find('#mode').textContent = 'Kinematic study';
+    host.classList.remove('ready', 'gait');
     canvas.tabIndex = -1;
     find('.no-webgl').hidden = false;
   }
   function start() {
-    if (!T || !canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })) {
+    if (!T || !L.api || !canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })) {
       fallback();
       return;
     }

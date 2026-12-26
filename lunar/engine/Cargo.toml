@@ -1,0 +1,21 @@
+[package]
+name = "ma06"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+forma-core = { path = "../../../FormaRust/crates/forma-core" }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+strip = "symbols"
+panic = "abort"
+
+[profile.dev]
+debug = 0

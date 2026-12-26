@@ -185,36 +185,20 @@
   }
 
   // The geometry, rock positions and inverse kinematics use the same periodic height field.
-  const length = 32 * L.step;
-  function relief(x, z) {
-    const t = z / length;
-    const sides = clamp((abs(x) - 3.36) / 7);
-    return (.136 + sides * .66) * noise(x * .43 + 8, t * 16, 16)
-      + (.062 + sides * .22) * noise(x * .82, t * 32, 32)
-      + .034 * noise(2 * x + 15, t * 128, 128)
-      + .014 * noise(x * 4, t * 256, 256);
-  }
-  // Interpolate the same diagonal split used by PlaneGeometry so pads meet the mesh at rest.
-  const divisions = 192, cell = length / divisions;
-  const heightField = new Float32Array((divisions + 1) ** 2);
-  function height(x, z) {
-    const fx = x / cell + divisions / 2, fz = z / cell + divisions / 2;
-    const ix = floor(fx), iz = (floor(fz) % divisions + divisions) % divisions;
-    const a = fx - ix, b = fz - floor(fz);
-    const i = iz * (divisions + 1) + ix;
-    const p = heightField[i], q = heightField[i + 1], r = heightField[i + divisions + 1], s = heightField[i + divisions + 2];
-    return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b);
-  }
+  const { length, divisions } = L;
+  const cell = length / divisions;
+  const height = (x, z) => L.api.sample_height(x, z);
   function makeGround(map) {
     const geo = new T.PlaneGeometry(length, length, divisions, divisions);
     geo.rotateX(-PI / 2);
     const position = geo.attributes.position;
+    const ptr = L.api.grid();
+    const heights = new Float32Array(L.api.memory.buffer, ptr, position.count);
     const colors = [];
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), z = position.getZ(i);
-      const y = relief(x, z);
+      const y = heights[i];
       position.setY(i, y);
-      heightField[i] = y;
       const shade = .275 + noise(x * .215, z / 6, 8) * .087 + noise(x * .8, z / 1.5, 32) * .048 + y * .08;
       colors.push(shade * .728, shade * .823, shade);
       geo.attributes.uv.setXY(i, x / 4, z / 4);

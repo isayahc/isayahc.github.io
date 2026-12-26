@@ -4,6 +4,7 @@
 <title>MA-06 kinematics check</title>
 <pre id="report">Checking the walking cycle…</pre>
 <script src="../vendor/cell-three.js"></script>
+<script src="ma06.js"></script>
 <script src="rover.js"></script>
 <script src="terrain.js"></script>
 <script>
@@ -38,8 +39,7 @@
       const z = foot.z + travel;
       const error = foot.y - ground.height(foot.x, z);
       low = Math.min(low, error);
-      const { swing } = L.footprint(leg.z, leg.shift, travel);
-      if (!swing) {
+      if (leg.stance) {
         stance++;
         requireTrue(Math.abs(error) < 1e-7, 'Foot lost contact at sample ' + i);
         if (previous.has(leg)) maxSlide = Math.max(maxSlide, Math.abs(previous.get(leg) - z));
@@ -47,7 +47,9 @@
       } else previous.delete(leg);
       leg.shoe.localToWorld(socket.set(0, L.ankle, 0));
       leg.shin.localToWorld(endpoint.set(L.lower, 0, 0));
-      maxGap = Math.max(maxGap, endpoint.distanceTo(socket));
+      const residual = endpoint.distanceTo(socket);
+      requireTrue(Math.abs(residual - leg.error) < 1e-7, 'Displayed joint disagrees with FormaRust');
+      maxGap = Math.max(maxGap, residual);
     }
     minStance = Math.min(minStance, stance);
   }
@@ -56,7 +58,8 @@
   requireTrue(seam < 1e-7, 'Pose discontinuity at terrain wrap');
   requireTrue(minStance >= 3, 'Insufficient planted feet');
   requireTrue(low > -1e-7, 'Foot center below the terrain');
-  requireTrue(maxGap < 1e-7, 'Ankle disconnected');
+  // forma-core/src/ik.rs declares convergence at 0.0005 meters.
+  requireTrue(maxGap <= .0005, 'Outside the FormaRust IK convergence bound');
   requireTrue(maxSlide < 1e-7, 'Stance foot slid');
   report.textContent = [
     'PASS — ' + samples + ' steps sampled across ' + L.length / L.step + ' strides plus the wrap point',

@@ -2,10 +2,21 @@
 (function (L, T) {
   'use strict';
   if (!T) return;
-  const { PI, sin, cos, atan2, hypot, acos, sqrt } = Math;
+  const { PI, sin, cos } = Math;
+  const bundle = window.MA06;
+  const unpack = data => Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  let api;
+  try {
+    api = new WebAssembly.Instance(new WebAssembly.Module(unpack(bundle.wasm))).exports;
+  } catch (error) {
+    console.error('The MA-06 FormaRust module could not be loaded', error);
+    return;
+  }
+  const [step, length, divisions, coxa, upper, lower, ankle, stance, linkCount, extras] =
+    new Float64Array(api.memory.buffer, api.model(), 10);
+  if (linkCount !== bundle.nodes.length) throw new Error('Mismatched FormaRust snapshot and binary');
   const tau = 2 * PI;
   const vec = (x, y, z) => new T.Vector3(x, y, z);
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function node(parent, x = 0, y = 0, z = 0) {
     const group = new T.Group();
     group.position.set(x, y, z);
@@ -71,17 +82,6 @@
       const shape = cached([w, h, d, r].join(), () => new T.RoundedBoxGeometry(w, h, d, 1, r));
       part(shape, m, x, y, z, rx, ry, rz);
     }
-    // Contoured plates are extruded in local Z. Coordinates refer to the bevel center.
-    function plate(m, outline, depth, z = 0, r = .015, rx = 0, y = 0, x = 0) {
-      const shape = new T.Shape();
-      outline.forEach(([a, b], i) => i ? shape.lineTo(a, b) : shape.moveTo(a, b));
-      shape.closePath();
-      const geo = new T.ExtrudeGeometry(shape, {
-        depth: depth - r * 2, bevelEnabled: r > 0, bevelSegments: 1, bevelSize: r, bevelThickness: r
-      });
-      geo.translate(0, 0, r - depth / 2);
-      part(geo, m, x, y, z, rx);
-    }
     function drum(m, radius, length, x, y, z, axis = 'y', n = 24, taper = 1) {
       const shape = cached('c' + n + '/' + taper, () => new T.CylinderGeometry(taper, 1, 1, n));
       part(shape, m, x, y, z, axis === 'z' ? PI / 2 : 0, 0, axis === 'x' ? -PI / 2 : 0,
@@ -115,7 +115,6 @@
         const a = i * .202;
         box(graphite, .023, .014, .153, x - sin(a) * r, cos(a) * r, 0, 0, a);
       }
-      drum(black, r, depth, x, 0, 0, 'z', 32);
       for (const s of [-1, 1]) {
         const end = d => s * (depth * .5 + d);
         drum(steel, r * .94, .019, x, 0, end(.006), 'z', 32);
@@ -128,7 +127,7 @@
         fasteners(x, 0, end(.05), r * .77, .014, 8, s);
       }
     }
-    build({ box, plate, drum, ring, cable, bearing, fasteners, part });
+    build({ box, drum, ring, cable, bearing, fasteners, part });
     const mesh = new T.Mesh(T.mergeGeometries(parts), coating);
     mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
@@ -179,12 +178,10 @@
     }
   }
 
-  const coxa = .43, upper = 1.08, lower = 1.877, ankle = .173;
   function legParts() {
     const pivot = new T.Group(), femur = new T.Group(), shin = new T.Group();
     const cover = new T.Group(), shoe = new T.Group();
     batch(pivot, ({ box, drum, ring, cable }) => {
-      drum(graphite, .275, .37, 0, 0, 0);
       drum(steel, .25, .037, 0, .194, 0);
       drum(orange, .214, .053, 0, .225, 0);
       ring(black, .164, .011, 0, .252, 0, 'y');
@@ -197,15 +194,9 @@
       }
       drum(black, .202, .29, .25, 0, 0, 'x', 12);
     });
-    batch(femur, ({ plate, box, cable, bearing, drum }) => {
+    batch(femur, ({ box, cable, bearing, drum }) => {
       bearing(0, .222, .456);
-      plate(alloy, [[.02, -.16], [.29, -.19], [.88, -.125], [1.1, -.1],
-        [1.09, .119], [.88, .183], [.245, .196], [.07, .125]], .292, 0, .022);
-      plate(orange, [[.096, .163], [.21, .245], [.745, .245], [.961, .174],
-        [.853, .057], [.33, .003], [.21, .025]], .395, 0, .027);
       for (const s of [-1, 1]) {
-        plate(ochre, [[.19, -.101], [.306, -.169], [.9, -.116], [.855, .033],
-          [.36, -.022], [.225, -.017]], .045, s * .16, .011);
         box(black, .33, .048, .008, .55, -.076, s * .185, 0, .085);
         for (let i = 0; i < 4; i++)
           box(white, .027, .114, .008, .294 + .044 * i, .144, s * .2, 0, -.31);
@@ -220,11 +211,9 @@
     });
     for (const s of [-1, 1])
       mark(femur, 'MA', .43, .126, .607, .141, s * .201, s < 0 ? PI : 0);
-    batch(shin, ({ plate, box, drum, cable, bearing }) => {
+    batch(shin, ({ box, drum, cable, bearing }) => {
       bearing(0, .245, .5, alloy);
       // Carbon spine, encoder conduit and twin exposed damper rails.
-      plate(graphite, [[.05, -.167], [.28, -.192], [1.432, -.09], [1.87, -.055],
-        [1.87, .06], [.58, .143], [.13, .145]], .206, 0, .018);
       for (const s of [-1, 1]) {
         drum(alloy, .058, .56, .464, -.124, s * .129, 'x', 12);
         drum(black, .069, .08, .73, -.124, s * .129, 'x', 12);
@@ -243,15 +232,8 @@
       drum(black, .09, .199, lower, 0, 0, 'z', 16);
       drum(steel, .052, .208, lower, 0, 0, 'z', 12);
     });
-    batch(cover, ({ plate, box, drum }) => {
-      const skin = [[.178, .145], [.272, .236], [.548, .227], [1.238, .144],
-        [1.417, .081], [1.356, -.012], [.98, -.011], [.353, -.051]];
-      plate(white, skin, .326, 0, .022);
-      plate(orange, [[.274, .222], [.459, .214], [.52, -.02], [.365, -.046], [.175, .142]],
-        .344, 0, .014);
+    batch(cover, ({ box, drum }) => {
       for (const s of [-1, 1]) {
-        plate(graphite, [[.574, .112], [.626, .155], [1.213, .091], [1.18, .051],
-          [.642, .044]], .009, s * .166, .003);
         for (let i = 0; i < 5; i++)
           box(steel, .014, .048, .008, .663 + i * .038, .096, s * .174, 0, -.36);
         for (const x of [.355, 1.295]) drum(alloy, .018, .012, x, .075, s * .176, 'z', 6);
@@ -272,7 +254,6 @@
         box(graphite, .038, .004, i % 3 ? .006 : .013, .973, .203, -.071 + i * .018, 0, -.121);
     });
     batch(shoe, ({ drum, box }) => {
-      drum(rubber, .186, .055, 0, .0275, 0, 'y', 12);
       drum(alloy, .181, .047, 0, .076, 0, 'y', 12, .73);
       drum(steel, .107, .036, 0, .114, 0, 'y', 12, .81);
       for (const s of [-1, 1]) box(black, .13, .11, .028, 0, .147, s * .082, .013);
@@ -288,10 +269,7 @@
     const frame = node(scene);
     const deck = node(frame), lid = node(frame), mast = node(frame), head = node(frame);
     const scanner = node(frame), battery = node(frame);
-    const deckOutline = [[-.83, -.904], [-.556, -1.291], [.556, -1.291], [.83, -.904],
-      [.907, .167], [.79, .87], [.51, 1.292], [-.51, 1.292], [-.79, .87], [-.907, .167]];
-    batch(frame, ({ plate, box, drum, cable }) => {
-      plate(black, deckOutline, .266, 0, .052, PI / 2, -.082);
+    batch(frame, ({ box, drum, cable }) => {
       box(alloy, 1.038, .314, 2.344, 0, -.21, .012, .141);
       box(steel, .835, .076, 1.97, 0, -.379, .03, .034);
       for (const s of [-1, 1]) {
@@ -306,14 +284,11 @@
         box(graphite, .207, .171, .333, s * .371, -.176, 1.195, .04);
         box(black, .17, .062, .028, s * .371, -.149, 1.368, .013);
       }
-      plate(steel, deckOutline, .056, 0, .018, PI / 2, .08);
       box(black, .621, .159, .224, 0, -.021, 1.225, .05);
       for (let i = -3; i <= 3; i++) box(alloy, .018, .098, .05, i * .061, -.031, 1.323);
     });
     for (const s of [-1, 1]) lamp(frame, .371 * s, -.149, 1.384, .135, .025, 0xbae9ff, .44);
-    batch(deck, ({ plate, drum, box, ring, cable }) => {
-      plate(graphite, deckOutline.map(([x, z]) => [x * .928, z * .954]), .196, 0, .028, PI / 2, .103);
-      plate(orange, deckOutline.map(([x, z]) => [x * .91, z * .957]), .085, 0, .019, PI / 2, .209);
+    batch(deck, ({ drum, box, ring, cable }) => {
       for (const s of [-1, 1]) {
         for (let i = 0; i < 8; i++) {
           const z = -.985 + i * .267;
@@ -327,16 +302,13 @@
       ring(steel, .305, .014, 0, .371, .819, 'y');
     });
     batch(battery, ({ box, drum }) => {
-      box(alloy, .749, .231, 1.203, 0, 0, -.29, .054);
       for (let i = -3; i <= 3; i++) {
         drum(graphite, .059, 1.014, i * .099, .109, -.292, 'z', 12);
         drum(insulator, .047, .127, i * .099, .109, .123, 'z', 12);
       }
       for (const z of [-.636, -.037]) box(steel, .742, .032, .05, 0, .174, z);
     });
-    batch(lid, ({ box, plate, drum, cable }) => {
-      plate(white, [[-.472, -1.143], [.472, -1.143], [.651, -.871], [.679, .236],
-        [.503, .506], [-.503, .506], [-.679, .236], [-.651, -.871]], .331, 0, .049, PI / 2, .024);
+    batch(lid, ({ box, drum, cable }) => {
       for (const s of [-1, 1]) {
         box(orange, .225, .185, 1.246, .59 * s, .119, -.359, .058);
         box(black, .175, .042, .762, .53 * s, .209, -.381, .016);
@@ -361,7 +333,6 @@
     mark(lid, 'MAPPED ASSEMBLY', .79, .119, 0, .191, .369, 0, -PI / 2);
     for (const s of [-1, 1]) lamp(lid, s * .293, .021, -1.228, .126, .046, 0xff390e, .195);
     batch(mast, ({ drum, ring, box, cable }) => {
-      drum(steel, .25, .185, 0, .09, 0);
       drum(black, .22, .245, 0, .191, 0);
       drum(steel, .186, .128, 0, .299, 0);
       drum(orange, .224, .026, 0, .259, 0);
@@ -373,15 +344,8 @@
           [s * .324, .205, .24], [s * .338, .413, .095]]);
       }
     });
-    batch(head, ({ drum, ring, plate, box, fasteners }) => {
-      // Chamfered, weather-sealed binocular pod with a recessed optical bench.
-      const outline = [[-.65, -.125], [-.5, -.264], [.5, -.264], [.65, -.125],
-        [.65, .161], [.53, .259], [-.53, .259], [-.65, .161]];
-      plate(orange, outline, .632, 0, .039);
-      plate(black, outline.map(([x, y]) => [x * .958, y * .887]), .098, .331, .018);
-      plate(alloy, outline.map(([x, y]) => [x * .927, y * .797]), .028, .377, .009);
-      plate(black, outline.map(([x, y]) => [x * .897, y * .745]), .034, .386, .009);
-      box(orange, 1.158, .073, .297, 0, .263, .229, .031);
+    batch(head, ({ drum, ring, box, fasteners }) => {
+        box(orange, 1.158, .073, .297, 0, .263, .229, .031);
       box(ochre, 1.078, .019, .123, 0, .23, .331);
       for (const s of [-1, 1]) {
         const x = s * .224;
@@ -408,7 +372,6 @@
       lamp(head, s * .224 - .071, .07, .488, .034, .014, 0xcbebff);
     }
     batch(scanner, ({ drum, box }) => {
-      drum(graphite, .196, .056, 0, 0, 0);
       drum(steel, .148, .053, 0, .05, 0);
       drum(black, .165, .126, 0, .13, 0);
       drum(white, .171, .064, 0, .223, 0, 'y', 32, .912);
@@ -420,114 +383,80 @@
   }
 
 
-  const step = 1.5, stance = .60;
-  const smooth = x => x * x * x * (10 + x * (6 * x - 15));
-  const lerp = (a, b, x) => a + (b - a) * x;
-  // Quintic swing has zero endpoint velocity and acceleration relative to the ground.
-  // In stance, z + travel is constant. Heights are sampled at the actual landing sites.
-  function footprint(z, shift, travel) {
-    const phase = travel / step + shift;
-    const u = phase - Math.floor(phase);
-    const swing = clamp((u - stance) / (1 - stance), 0, 1);
-    const origin = z + (Math.floor(phase) - shift + stance / 2) * step;
-    return { u, origin, swing, reach: origin + step * smooth(swing) - travel };
+  // Read the exact workbench tessellations, stored in integer micrometers.
+  // The vertex shader also draws cosmetic fasteners, cable routing, lights and markings.
+  function loadCad(group, name) {
+    const palette = { black, steel, graphite, orange, white, rubber, alloy, ochre };
+    batch(group, ({ part }) => {
+      for (const item of bundle.groups[name]) {
+        const bytes = unpack(item.mesh);
+        const xyz = new Int32Array(bytes.buffer, 0, 3 * item.vertices);
+        const indices = new Uint16Array(bytes.buffer, xyz.byteLength);
+        const positions = new Float32Array(indices.length * 3);
+        for (let i = 0; i < indices.length; i++) {
+          for (let j = 0; j < 3; j++) positions[i * 3 + j] = xyz[indices[i] * 3 + j] / 1e6;
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.BufferAttribute(positions, 3));
+        geo.computeVertexNormals();
+        for (const [x, y, z] of item.centers) part(geo, palette[item.finish], x / 1000, y / 1000, z / 1000);
+      }
+    });
   }
-  function solveLeg(dx, dy, dz) {
-    const x = hypot(dx, dz) - coxa;
-    const d = hypot(x, dy);
-    const alpha = acos(clamp((upper * upper + d * d - lower * lower) / (2 * upper * d), -1, 1));
-    const pitch = atan2(dy, x) + alpha;
-    return {
-      yaw: -atan2(dz, dx), pitch,
-      knee: atan2(dy - upper * sin(pitch), x - upper * cos(pitch))
-    };
-  }
+
   function assemble(scene, terrain) {
     const hull = hullParts(scene);
-    const { frame, deck, battery, lid, mast, head, scanner } = hull;
     const models = legParts();
-    const legs = [];
-    for (const side of [-1, 1]) {
-      for (const row of [-1, 0, 1]) {
-        const pivot = models.pivot.clone(), femur = models.femur.clone(), shin = models.shin.clone();
-        const shoe = models.shoe.clone(), cover = models.cover.clone();
-        const id = (side < 0 ? 2 : 5) + row * (side < 0 ? -1 : 1);
-        const tag = mark(cover, '0' + id, .454, .154, .767, .226, 0);
-        tag.rotation.set(-PI / 2, 0, PI / 2);
-        tag.rotateOnWorldAxis(vec(0, 0, 1), -.119);
-        const mount = node(frame, side * (row ? .747 : .904), 0, row * .91);
-        scene.add(pivot, shoe);
-        pivot.add(femur, shin);
-        shin.add(cover);
-        const foot = terrain.contact(.886);
-        const track = terrain.tracks();
-        const x = side * (row ? 2.048 : 2.962), z = row * 2.466;
-        const shift = (row === 0) === (side > 0) ? 0 : .5;
-        const normal = vec(0, 1, 0);
-        legs.push({ mount, pivot, femur, shin, cover, shoe, foot, track, x, z, shift, normal });
-      }
-    }
+    for (const [name, group] of Object.entries({ ...hull, ...models })) loadCad(group, name);
+    const legs = Array.from({ length: 6 }, (_, i) => {
+      const groups = Object.fromEntries(Object.entries(models).map(([key, value]) => [key, value.clone()]));
+      const tag = mark(groups.cover, '0' + (i < 3 ? 3 - i : i + 1), .454, .154, .767, .226, 0);
+      tag.rotation.set(-PI / 2, 0, PI / 2);
+      tag.rotateOnWorldAxis(vec(0, 0, 1), -.119);
+      return { ...groups, track: terrain.tracks(), foot: terrain.contact(.886), normal: vec(0, 1, 0) };
+    });
+    // The FormaRust snapshot specifies the order, IDs and parent of every displayed group.
+    const objects = new Map();
+    const links = bundle.nodes.map(([id, asset, parent]) => {
+      const family = id.startsWith('leg-') ? legs[Number(id.split('-')[1]) - 1] : hull;
+      const obj = family[asset];
+      (parent ? objects.get(parent) : scene).add(obj);
+      obj.name = id;
+      objects.set(id, obj);
+      return obj;
+    });
+    const status = { planted: 0, residual: 0 };
     const shadow = terrain.contact(5.3);
     const up = vec(0, 1, 0);
-    const joint = vec(0, 0, 0);
     function pose(travel, split) {
-      const time = travel / step;
-      const ground = (x, z) => terrain.height(x, z + travel);
-      const a = ground(-1.7, 1.56), b = ground(1.7, 1.56);
-      const c = ground(-1.7, -1.56), d = ground(1.7, -1.56);
-      const surface = (a + b + c + d) * .25;
-      const rock = sin(tau * time);
-      const height = 1.265 + .033 * cos(tau * (2 * time + .12)) + surface;
-      frame.position.set(.052 * rock, height + .56 * split, .025 * sin(2 * tau * time));
-      frame.rotation.set((c + d - a - b) * .12 + .016 * sin(2 * tau * time),
-        .022 * rock, (b + d - a - c) * .11 - .028 * rock);
-      frame.updateMatrixWorld(true);
-      shadow.position.set(0, ground(0, 0) + .035, 0);
-      shadow.material.opacity = .84 - .56 * split;
-      deck.position.y = .33 * split;
-      battery.position.y = .324 + .996 * split;
-      lid.position.y = .423 + 1.684 * split;
-      scanner.position.set(0, .655 + 2.255 * split, .059);
-      scanner.rotation.y = time * tau * 1.5;
-      mast.position.set(0, .357 + .724 * split, .839 + .462 * split);
-      const gaze = .136 + .23 * cos(tau * time / 4) + .067 * sin(tau * time / 2);
-      mast.rotation.y = gaze;
-      head.position.set(.08 * sin(gaze), .962 + 1.433 * split, .912 + 1.263 * split);
-      head.rotation.set(.033 + .075 * sin(tau * time / 4) - frame.rotation.x, gaze, -frame.rotation.z);
-      for (const leg of legs) {
-        const { x, z, shift, mount, pivot, femur, shin, shoe, cover, normal, track, foot } = leg;
-        const { origin, swing, reach, u } = footprint(z, shift, travel);
-        const start = terrain.height(x, origin), end = terrain.height(x, origin + step);
-        const lift = .422 * sin(PI * swing) ** 2;
-        const y = lerp(start, end, smooth(swing)) + lift;
-        normal.set(ground(x - .15, reach) - ground(x + .15, reach),
-          .30, ground(x, reach - .15) - ground(x, reach + .15)).normalize();
-        mount.getWorldPosition(joint);
-        const { pitch, knee, yaw } = solveLeg(
-          x + ankle * normal.x - joint.x,
-          y + ankle * normal.y - joint.y + .56 * split,
-          reach + ankle * normal.z - joint.z
-        );
-        pivot.rotation.y = yaw;
-        pivot.position.copy(joint);
-        pivot.translateX(.515 * split);
-        femur.position.set(coxa + .217 * split, 0, 0);
-        femur.rotation.z = pitch;
-        shin.position.set(coxa + upper * cos(pitch) + .594 * split, upper * sin(pitch), 0);
-        shin.rotation.z = knee;
-        cover.position.y = split * .586;
-        shoe.position.set(x + cos(yaw) * split * 1.109, y, reach - sin(yaw) * split * 1.109);
-        shoe.quaternion.setFromUnitVectors(up, normal);
-        shoe.rotateY(yaw);
-        foot.position.set(x, ground(x, reach) + .009, reach);
-        foot.quaternion.setFromUnitVectors(up, normal);
-        foot.rotateX(-PI / 2);
-        foot.material.opacity = .89 * (1 - lift * 2.2) * (1 - split);
-        track.update(x, origin, travel, u, split);
+      // No JavaScript solver or keyframe fallback. The actual Wasm binary owns the poses.
+      const ptr = api.frame_at(travel, split);
+      if (!ptr) throw new Error('FormaRust rejected the requested rover pose');
+      const rows = new Float64Array(api.memory.buffer, ptr, links.length * 6 + extras * legs.length + 2);
+      for (let i = 0; i < links.length; i++) {
+        const p = 6 * i;
+        links[i].position.fromArray(rows, p);
+        links[i].rotation.set(rows[p + 3], rows[p + 4], rows[p + 5], 'XYZ');
       }
+      status.planted = rows[rows.length - 2];
+      status.residual = rows[rows.length - 1];
+      shadow.position.set(0, api.sample_height(0, travel) + .035, 0);
+      shadow.material.opacity = .84 - .56 * split;
+      legs.forEach((leg, i) => {
+        const p = links.length * 6 + extras * i;
+        const x = rows[p], z = rows[p + 1], origin = rows[p + 3], u = rows[p + 4];
+        leg.stance = u <= stance;
+        leg.error = rows[p + 10];
+        leg.normal.fromArray(rows, p + 7);
+        leg.foot.position.set(x, rows[p + 2] + .009, z);
+        leg.foot.quaternion.setFromUnitVectors(up, leg.normal);
+        leg.foot.rotateX(-PI / 2);
+        leg.foot.material.opacity = .89 * (1 - rows[p + 6] * 2.2) * (1 - split);
+        leg.track.update(x, origin, travel, u, split);
+      });
     }
     cache.clear();
-    return { pose, hull, legs };
+    return { pose, hull, legs, status };
   }
-  Object.assign(L, { assemble, solveLeg, footprint, step, stance, upper, lower, coxa, ankle });
+  Object.assign(L, { assemble, api, step, length, divisions, stance, upper, lower, coxa, ankle, revision: bundle.revision });
 })(window.Lunar = window.Lunar || {}, window.Cell3D);

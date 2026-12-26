@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="lunar/viewer.css">
   <script defer src="home.js"></script>
   <script defer src="vendor/cell-three.js"></script>
+  <script defer src="lunar/ma06.js"></script>
   <script defer src="lunar/rover.js"></script>
   <script defer src="lunar/terrain.js"></script>
   <script defer src="lunar/stage.js"></script>
@@ -55,6 +56,8 @@
           </a>
         </div>
         <div class="pilot" hidden>
+          <button type="button" id="cad-parts" hidden>↓ CAD files · STEP + trees</button>
+          <div id="ik-error"></div>
           <label class="stride-line" hidden>
             <span>Stride</span>
             <input id="stride" aria-label="Scrub the walking cycle" type="range" min="0" max="1000" step="1" value="0">

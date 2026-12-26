@@ -292,3 +292,29 @@ body:has(#lunar.full) { overflow: hidden }
 @media (max-width: 365px) {
   .stride-line:not([hidden]) { gap: 5px; font-size: 12px; padding-inline: 9px }
 }
+
+#lunar #cad-parts:not([hidden]) {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  height: 35px;
+  margin: 0 0 8px auto;
+  font-size: 13px;
+  background: #080d16df;
+  border: 1px solid #ffffff45;
+}
+#lunar #cad-parts:hover { background: #273746 }
+#ik-error {
+  display: none;
+  color: white;
+  background: #080d16da;
+  width: fit-content;
+  border-radius: 6px;
+  padding: 5px 10px;
+  margin: 0 0 6px auto;
+  font: 12px/1.3 Consolas, monospace;
+}
+.gait #ik-error { display: block }
+@media (max-width: 720px) {
+  #lunar #cad-parts { margin-inline: auto }
+}
