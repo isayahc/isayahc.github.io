@@ -10,11 +10,11 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  const home = { yaw: .416, pitch: .082, zoom: 1, detail: 0 };
+  const home = { yaw: .416, pitch: .131, zoom: 1, detail: 0 };
   const presets = {
     track: home,
     orbit: { ...home, pitch: .278, zoom: 1.14 },
-    gait: { ...home, yaw: .748, pitch: 1.028, zoom: 1.418 },
+    flight: { ...home, yaw: .748, pitch: .335, zoom: 1.11 },
     top: { ...home, yaw: 0, pitch: 1.527, zoom: 1.392 },
     side: { ...home, yaw: Math.PI / 2, pitch: .149, zoom: 1.125 },
     pod: { ...home, yaw: .348, pitch: .146, detail: 1 }
@@ -33,10 +33,10 @@
     description(run, target.split ? 'Reassemble and play' : playing ? 'Pause' : 'Play');
     split.setAttribute('aria-pressed', String(!!target.split));
     split.querySelector('span').textContent = target.split ? 'Assemble' : 'Explode';
-    const analyzing = view === 'gait';
-    host.classList.toggle('gait', analyzing);
-    find('.stride-line').hidden = !analyzing;
-    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Tripod gait' : 'FormaRust · WASM';
+    const analyzing = view === 'flight';
+    host.classList.toggle('flight', analyzing);
+    find('.flight-line').hidden = !analyzing;
+    find('#mode').textContent = target.split ? 'Exploded view' : analyzing ? 'Flight data' : 'FormaRust · WASM';
     find('#cad-parts').hidden = !target.split;
     for (const button of options.children) {
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
@@ -44,7 +44,7 @@
     find('.hint').hidden = analyzing || !options.hidden || !!target.split || inspected;
   }
 
-  // Attach leader lines to the projected joints. Split the two columns after an orbit
+  // Attach leader lines to the projected parts. Split the two columns after an orbit
   // so a label stays on the same side of the screen as its part.
   const tags = [...labels.querySelectorAll('[data-part]')].map(label => {
     const create = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -56,15 +56,14 @@
   function annotate() {
     labels.hidden = state.split < .94 || !target.split;
     if (labels.hidden) return;
-    const { head, battery, scanner } = stage.rover.hull;
-    const parts = { head, battery, scanner, leg: stage.rover.legs[4].shin };
+    const parts = stage.drone.hull;
     const small = width < 670;
     const shown = [];
     for (const t of tags) {
       const pos = parts[t.name].getWorldPosition(new T.Vector3()).project(stage.camera);
       t.x = (pos.x + 1) * width / 2;
       t.y = (1 - pos.y) * height / 2;
-      const hide = (small && (t.name === 'leg' || t.name === 'scanner')) ||
+      const hide = (small && (t.name === 'laser' || t.name === 'antenna')) ||
         pos.z > 1 || Math.abs(pos.y) > .93 || Math.abs(pos.x) > .97 || !options.hidden;
       for (const el of [t.path, t.dot, t.label]) el.style.display = hide ? 'none' : '';
       if (!hide) shown.push(t);
@@ -90,57 +89,17 @@
       });
     }
   }
-  // Project the same joints used by the meshes. Nothing is interpolated in screen space.
-  const overlay = find('.skeleton');
-  const dial = find('#stride');
-  const count = find('#contacts'), swinging = find('#swinging');
-  const paths = Array.from({ length: 6 }, () => {
-    const create = tag => {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      overlay.append(el);
-      return el;
-    };
-    return { chain: create('path'), joints: [create('circle'), create('circle'), create('circle'), create('circle')] };
-  });
-  function gait() {
-    if (view !== 'gait') return;
-    const { rover, camera } = stage;
-    const point = new T.Vector3();
-    const planted = rover.status.planted;
-    rover.legs.forEach((leg, i) => {
-      const { chain, joints } = paths[i];
-      const stance = leg.stance;
-      const color = stance ? '#ff8a43' : '#87e6ff';
-      const lines = [leg.pivot, leg.femur, leg.shin, leg.shoe].map((object, j) => {
-        object.getWorldPosition(point).project(camera);
-        const x = (point.x + 1) * width / 2, y = (1 - point.y) * height / 2;
-        const dot = joints[j];
-        dot.setAttribute('cx', x);
-        dot.setAttribute('cy', y);
-        dot.setAttribute('r', j === 3 ? 6 : 3);
-        dot.setAttribute('stroke', color);
-        dot.setAttribute('fill', j === 3 && stance ? color : '#0b1721');
-        return x + ' ' + y;
-      });
-      chain.setAttribute('d', 'M' + lines.join(' L'));
-      chain.setAttribute('stroke', color);
-    });
-    find('#ik-error').textContent = 'Max IK error ' + (rover.status.residual * 1000).toFixed(3) + ' mm';
-    count.textContent = planted + ' planted';
-    swinging.textContent = 6 - planted + ' swing';
-    dial.value = (state.travel / L.step % 1) * 1000;
+  const dial = find('#flight-time');
+  function instruments() {
+    if (view !== 'flight') return;
+    const { speed, lift, clearance } = stage.drone.status;
+    find('#telemetry').textContent = speed.toFixed(1) + ' m/s  ·  ' + Math.round(lift) + ' N lift  ·  ' +
+      clearance.toFixed(1) + ' m clear';
+    dial.value = state.travel * 1000;
   }
-  let strideOrigin = null;
-  dial.addEventListener('pointerdown', () => {
-    playing = false;
-    strideOrigin = Math.floor(state.travel / L.step) * L.step;
-    reflect();
-  });
-  dial.addEventListener('lostpointercapture', () => { strideOrigin = null; });
   dial.addEventListener('input', () => {
     playing = false;
-    const start = strideOrigin ?? Math.floor(state.travel / L.step) * L.step;
-    state.travel = start + Math.min(.99999, dial.valueAsNumber / 1000) * L.step;
+    state.travel = dial.valueAsNumber / 1000;
     reflect();
     schedule();
   });
@@ -159,7 +118,6 @@
     if (active) resize();
     schedule();
   }, schedule);
-  let dwell = 0;
   state.seconds = 0;
   let slowFrames = 0, redraw = true;
   function resize(quality = stage.quality) {
@@ -190,7 +148,7 @@
         // The HUD clock can advance without resubmitting an unchanged 3D scene.
         if (redraw || !prior || game.won || game.beam || prior.beam ||
             game.cargo !== prior.cargo || game.phase !== prior.phase ||
-            game.x !== prior.x || game.z !== prior.z || game.heading !== prior.heading) {
+            game.y !== prior.y || game.x !== prior.x || game.z !== prior.z || game.heading !== prior.heading) {
           stage.draw(state);
           redraw = false;
         }
@@ -200,22 +158,13 @@
       if (miner.open()) schedule();
       return;
     }
-    const walking = playing && !target.split && state.split < .002;
-    if (walking) state.seconds += dt;
-    if (view === 'track' && !target.split && state.split < .002) {
-      const ptr = L.api.miner_tour(state.travel, dwell, walking ? dt : 0);
-      state.tour = new Float64Array(L.api.memory.buffer, ptr, 6).slice();
-      [state.travel, dwell] = state.tour;
-    } else {
-      state.tour = null;
-      dwell = 0;
-      if (walking) {
-        state.travel = L.api.advance(state.travel, dt);
-        if (view === 'orbit') target.yaw += dt * .247;
-      }
+    const flying = playing && !target.split && state.split < .002;
+    if (flying) {
+      state.travel = (state.travel + dt) % L.length;
+      if (view === 'orbit') target.yaw += dt * .247;
     }
     // Allow time for shader compilation, then downsample on slower GPUs.
-    if (walking && elapsed > 0 && ++frames > 5 && frames <= 35) {
+    if (flying && elapsed > 0 && ++frames > 5 && frames <= 35) {
       total += elapsed;
       if (frames === 35 && total > .96) resize(total > 1.8 ? .60 : .81);
     }
@@ -231,9 +180,9 @@
     }
     stage.draw(state);
     annotate();
-    gait();
+    instruments();
     last = now;
-    if (walking || moving || (playing && !target.split)) schedule();
+    if (flying || moving || (playing && !target.split)) schedule();
     else last = 0;
   }
   function sync() {
@@ -246,7 +195,7 @@
   function select(name) {
     const pose = presets[name];
     view = name;
-    if (['pod', 'orbit', 'gait'].includes(name)) target.split = 0;
+    if (['pod', 'orbit', 'flight'].includes(name)) target.split = 0;
     const turn = (pose.yaw - state.yaw) % (2 * Math.PI);
     Object.assign(target, pose, { yaw: state.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) });
     if (name === 'orbit' && !target.split) playing = true;
@@ -265,8 +214,8 @@
       previous = { ...target, view };
       target.split = 1;
       view = 'assembly';
-      const turn = 1.06 - state.yaw;
-      Object.assign(target, { pitch: .176, yaw: state.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)), zoom: 1.04, detail: 0 });
+      const turn = .688 - state.yaw;
+      Object.assign(target, { pitch: .222, yaw: state.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)), zoom: 1.08, detail: 0 });
     } else {
       if (view === 'assembly') {
         view = previous.view;
@@ -299,11 +248,11 @@
     }
   }
   find('#cad-parts').addEventListener('click', () => {
-    const bytes = Uint8Array.from(atob(window.MA06.cad), c => c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(window.MA07.cad), c => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'MA-06-CAD.zip';
+    link.download = 'MA-07-CAD.zip';
     document.body.append(link);
     link.click();
     link.remove();
@@ -340,7 +289,7 @@
     drag = { ...first, ...target, distance: pointers.size > 1 ? separation() : 0 };
   }
   function freeView() {
-    if (view === 'free' || view === 'gait') return;
+    if (view === 'free' || view === 'flight') return;
     view = 'free';
     inspected = true;
     reflect();
@@ -410,8 +359,8 @@
     sync();
     if (host.classList.contains('full')) fullscreen();
     panel.hidden = labels.hidden = true;
-    find('#mode').textContent = 'Kinematic study';
-    host.classList.remove('ready', 'gait');
+    find('#mode').textContent = 'Lunar flight';
+    host.classList.remove('ready', 'flight');
     canvas.tabIndex = -1;
     find('.no-webgl').hidden = false;
   }
@@ -433,7 +382,7 @@
       reflect();
       sync();
     } catch (error) {
-      console.error('Could not initialize the rover', error);
+      console.error('Could not initialize the drone', error);
       fallback();
     }
   }

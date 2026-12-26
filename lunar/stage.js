@@ -29,9 +29,9 @@
     fill.position.set(-4, .8, 3);
     scene.add(sun, rim, fill, new T.HemisphereLight(0xc2d9ff, 0x846e5b, .25));
     const ground = L.terrain(scene);
-    const rover = L.assemble(scene, ground);
+    const drone = L.assemble(scene, ground);
     const target = new T.Vector3();
-    const mine = L.miningField(scene, rover);
+    const mine = L.miningField(scene, drone);
     let w = 0, h = 0, resolution = 1;
     function resize(width, height, quality = 1) {
       w = max(1, width);
@@ -44,20 +44,22 @@
     function draw(state) {
       const { travel, yaw, pitch, split, zoom, detail = 0 } = state;
       const game = state.game;
-      ground.move(game ? game.z : travel, game);
-      rover.pose(travel, split, game);
-      mine.draw(game, state.tour, state.seconds || 0);
+      const tour = game ? null : new Float64Array(L.api.memory.buffer, L.api.miner_tour(travel), 10).slice();
+      ground.move(game ? game.z : tour[0], game);
+      drone.pose(travel, split, game, tour);
+      mine.draw(game, !split && !detail ? tour : null, game ? game.elapsed + game.launch : travel);
       if (game) {
-        // North stays at the top. The rover can turn under the camera without rotating the inputs.
+        // North stays at the top. The drone can turn under the camera without rotating the inputs.
         const mobile = clamp(1.28 - w / h, 0, 1);
-        const pitch = .77 + mobile * .24;
-        const distance = 18.8 + mobile * 2.5;
+        const pitch = 1.065 + mobile * .085;
+        const distance = 20.2 + mobile * 2.1;
         const zoom = Math.max(.435, .372 / (w / h));
         camera.clearViewOffset();
         camera.aspect = w / h;
         camera.fov = 360 / PI * Math.atan(zoom);
-        camera.position.set(0, distance * sin(pitch), distance * cos(pitch));
-        camera.lookAt(0, 0, 0);
+        const focus = Math.max(0, game.y - 1.72);
+        camera.position.set(0, focus + distance * sin(pitch), distance * cos(pitch));
+        camera.lookAt(0, focus, 0);
         camera.updateProjectionMatrix();
         ground.skyPosition(camera, .71, .11, 11);
         renderer.render(scene, camera);
@@ -65,20 +67,20 @@
       }
       const aspect = w / h;
       const mobile = clamp((1.23 - aspect) * 1.65, 0, 1);
-      const t = travel / L.step;
+      const t = travel / 6;
       const angle = yaw + .045 * sin(t * PI / 4) * (1 - detail);
       const tilt = min(1.56, pitch + .008 * sin(t * PI / 4) + .099 * split
         + mobile * .111 * max(0, 1 - pitch * 1.5));
       // Widen the vertical field of view on a phone instead of retreating into the hills.
       const scale = max(1, (1.69 - .295 * mobile) / aspect);
       camera.fov = 360 / PI * Math.atan(.3057 * scale);
-      // Ease the tracking shot wider as the rover stops beside a deposit.
-      const visit = state.tour ? max(0, 1 - Math.abs(state.tour[3] - .38) / 2.55) : 0;
+      // Ease the tracking shot wider as the drone stops beside a deposit.
+      const visit = tour && !split ? max(0, 1 - Math.abs(tour[3] - .70) / 2.55) : 0;
       const pullBack = visit * visit * (3 - 2 * visit);
-      const distance = lerp((9.41 + 1.94 * pullBack) * (1 + split * (.65 - .066 * mobile)), 3.91, detail) * zoom;
-      target.set(0, 1.216 + split * .95, 0);
+      const distance = lerp((9.08 + 2.91 * pullBack) * (1 + split * (.62 - .066 * mobile)), 3.91, detail) * zoom;
+      target.set(0, 2.565 + split * .14, 0);
       if (detail) {
-        const pod = rover.hull.head.getWorldPosition(new T.Vector3());
+        const pod = drone.hull.optics.getWorldPosition(new T.Vector3());
         target.lerp(pod, detail);
       }
       camera.position.set(distance * sin(angle) * cos(tilt),
@@ -88,11 +90,11 @@
       const dy = lerp(-.057, -.068, mobile) - .017 * split;
       camera.setViewOffset(w, h, -dx * w, -dy * h, w, h);
       camera.updateProjectionMatrix();
-      ground.skyPosition(camera, .416 + Math.atan(.195 * clamp(aspect, 1.105, 2.1)),
-        .058 + .14 * mobile, 9.65 + 6.8 * mobile);
+      ground.skyPosition(camera, .416 + Math.atan((.13 + .063 * mobile) * clamp(aspect, 1.105, 2.1)),
+        .063 + .14 * mobile, 9.65 + 6.8 * mobile);
       renderer.render(scene, camera);
     }
-    return { resize, draw, rover, ground, camera, renderer, get quality() { return resolution; } };
+    return { resize, draw, drone, ground, camera, renderer, get quality() { return resolution; } };
   }
   L.stage = stage;
 })(window.Lunar, window.Cell3D);

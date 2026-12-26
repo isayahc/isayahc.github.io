@@ -6,8 +6,6 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 type Point = [f64; 3];
-type Outline = Vec<[f64; 2]>;
-
 fn profile(points: &[[f64; 2]]) -> Value {
     let segments: Vec<_> = points
         .windows(2)
@@ -21,14 +19,6 @@ fn profile(points: &[[f64; 2]]) -> Value {
 }
 fn circle(r: f64) -> Value {
     json!({"kind":"circle","x":0,"y":0,"radius":r})
-}
-fn scaled(points: &[[f64; 2]], sx: f64, sy: f64) -> Value {
-    profile(
-        &points
-            .iter()
-            .map(|p| [p[0] * sx, p[1] * sy])
-            .collect::<Outline>(),
-    )
 }
 fn transaction(id: &str, sketch: Value, depth: f64, bores: &[[f64; 3]]) -> Value {
     let mut nodes = vec![
@@ -91,8 +81,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let digest = format!("{:x}", Sha256::digest(step.as_bytes()));
         let qty = centers.len()
-            * if matches!(group, "pivot" | "femur" | "shin" | "shoe" | "cover") {
-                6
+            * if matches!(group, "engine" | "bell") {
+                4
             } else {
                 1
             };
@@ -104,335 +94,315 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(())
     };
     let zero = [[0., 0., 0.]];
-    let deck = [
-        [-830., -904.],
-        [-556., -1291.],
-        [556., -1291.],
-        [830., -904.],
-        [907., 167.],
-        [790., 870.],
-        [510., 1292.],
-        [-510., 1292.],
-        [-790., 870.],
-        [-907., 167.],
-    ];
-    let bolt_grid = [
-        [-565., -802., 22.],
-        [565., -802., 22.],
-        [-565., 802., 22.],
-        [565., 802., 22.],
-    ];
+
+    let oct = |x: f64, y: f64, cut: f64| {
+        profile(&[
+            [-x + cut, -y],
+            [x - cut, -y],
+            [x, -y + cut],
+            [x, y - cut],
+            [x - cut, y],
+            [-x + cut, y],
+            [-x, y - cut],
+            [-x, -y + cut],
+        ])
+    };
+    let bore = |w: f64, h: f64, r: f64| [[-w, -h, r], [w, -h, r], [-w, h, r], [w, h, r]];
+    let bolts = bore(810., 830., 24.);
     add(
         "frame",
-        "belly",
-        "black",
-        profile(&deck),
-        266.,
-        &bolt_grid,
+        "lower-bulkhead",
+        "alloy",
+        oct(1100., 1140., 331.),
+        129.,
+        &bolts,
         true,
-        &[[0., -82., 0.]],
+        &[[0., -335., 0.]],
     )?;
     add(
         "frame",
-        "frame-plate",
-        "steel",
-        profile(&deck),
-        56.,
-        &bolt_grid,
-        true,
-        &[[0., 80., 0.]],
-    )?;
-    add(
-        "deck",
-        "carrier",
+        "equipment-bus",
         "graphite",
-        scaled(&deck, 0.928, 0.954),
-        196.,
-        &bolt_grid,
+        oct(1060., 1100., 315.),
+        538.,
+        &[],
         true,
-        &[[0., 103., 0.]],
+        &zero,
     )?;
     add(
-        "deck",
-        "deck-panel",
+        "frame",
+        "thrust-truss",
+        "steel",
+        oct(2030., 145., 54.),
+        202.,
+        &bore(1350., 80., 30.),
+        true,
+        &[[0., -33., 993.], [0., -33., -993.]],
+    )?;
+    add(
+        "frame",
+        "truss-fairing",
         "orange",
-        scaled(&deck, 0.91, 0.957),
-        85.,
-        &bolt_grid,
+        oct(1980., 131., 50.),
+        89.,
+        &bore(1350., 80., 30.),
         true,
-        &[[0., 209., 0.]],
+        &[[0., 115., 993.], [0., 115., -993.]],
     )?;
     add(
-        "lid",
-        "equipment-fairing",
+        "frame",
+        "side-rail",
         "white",
-        profile(&[
-            [-472., -1143.],
-            [472., -1143.],
-            [651., -871.],
-            [679., 236.],
-            [503., 506.],
-            [-503., 506.],
-            [-679., 236.],
-            [-651., -871.],
-        ]),
-        331.,
+        oct(137., 703., 100.),
+        625.,
         &[],
         true,
-        &[[0., 24., 0.]],
+        &[[-1134., 0., 0.], [1134., 0., 0.]],
     )?;
     add(
-        "battery",
-        "battery-tray",
-        "alloy",
-        profile(&[
-            [-335., -601.5],
-            [335., -601.5],
-            [374.5, -562.],
-            [374.5, 562.],
-            [335., 601.5],
-            [-335., 601.5],
-            [-374.5, 562.],
-            [-374.5, -562.],
-        ]),
-        231.,
-        &[],
-        true,
-        &[[0., 0., -290.]],
-    )?;
-    add(
-        "mast",
-        "mast-sleeve",
-        "steel",
-        circle(250.),
-        185.,
-        &[[0., 0., 166.]],
-        true,
-        &[[0., 90., 0.]],
-    )?;
-    add(
-        "scanner",
-        "scanner-base",
-        "graphite",
-        circle(196.),
-        56.,
-        &[[0., 0., 49.]],
-        true,
-        &zero,
-    )?;
-    let optical = [
-        [-650., -125.],
-        [-500., -264.],
-        [500., -264.],
-        [650., -125.],
-        [650., 161.],
-        [530., 259.],
-        [-530., 259.],
-        [-650., 161.],
-    ];
-    let lenses = [[-224., 0., 150.], [224., 0., 150.]];
-    add(
-        "head",
-        "camera-pod",
+        "frame",
+        "bus-collar",
         "orange",
-        profile(&optical),
-        632.,
-        &lenses,
-        false,
-        &zero,
+        oct(1140., 1160., 353.),
+        92.,
+        &bolts,
+        true,
+        &[[0., 277., 0.]],
     )?;
     add(
-        "head",
-        "optical-gasket",
-        "black",
-        scaled(&optical, 0.958, 0.887),
-        98.,
-        &lenses,
-        false,
-        &[[0., 0., 331.]],
-    )?;
-    add(
-        "head",
-        "lens-plate",
-        "alloy",
-        scaled(&optical, 0.927, 0.797),
-        28.,
-        &lenses,
-        false,
-        &[[0., 0., 377.]],
-    )?;
-    add(
-        "head",
-        "lens-mask",
-        "black",
-        scaled(&optical, 0.897, 0.745),
-        34.,
-        &lenses,
-        false,
-        &[[0., 0., 386.]],
-    )?;
-    add(
-        "pivot",
-        "hip-slew",
-        "graphite",
-        circle(275.),
-        370.,
-        &[[0., 0., 102.]],
+        "cap",
+        "avionics-shell",
+        "white",
+        oct(1125., 1140., 350.),
+        322.,
+        &bolts,
         true,
         &zero,
     )?;
     add(
-        "femur",
-        "hip-drive",
-        "black",
-        circle(222.),
-        456.,
-        &[[0., 0., 91.]],
-        false,
-        &zero,
+        "cap",
+        "thermal-break",
+        "rubber",
+        oct(989., 1032., 340.),
+        51.,
+        &bolts,
+        true,
+        &[[0., 185., 0.]],
     )?;
     add(
-        "femur",
-        "upper-link",
-        "alloy",
-        profile(&[
-            [20., -160.],
-            [290., -190.],
-            [880., -125.],
-            [1100., -100.],
-            [1090., 119.],
-            [880., 183.],
-            [245., 196.],
-            [70., 125.],
-        ]),
-        292.,
-        &[[304., 0., 62.], [846., 0., 66.]],
-        false,
-        &zero,
-    )?;
-    add(
-        "femur",
-        "upper-shell",
+        "hatch",
+        "dorsal-hatch",
         "orange",
-        profile(&[
-            [96., 163.],
-            [210., 245.],
-            [745., 245.],
-            [961., 174.],
-            [853., 57.],
-            [330., 3.],
-            [210., 25.],
-        ]),
-        395.,
-        &[[798., 136., 15.]],
-        false,
+        oct(988., 1031., 355.),
+        132.,
+        &bore(652., 680., 28.),
+        true,
         &zero,
     )?;
     add(
-        "femur",
-        "side-plate",
-        "ochre",
-        profile(&[
-            [190., -101.],
-            [306., -169.],
-            [900., -116.],
-            [855., 33.],
-            [360., -22.],
-            [225., -17.],
-        ]),
+        "hatch",
+        "panel-inset",
+        "black",
+        oct(478., 643., 60.),
         45.,
         &[],
-        false,
-        &[[0., 0., 160.], [0., 0., -160.]],
+        true,
+        &[[0., 85., -83.]],
     )?;
     add(
-        "shin",
-        "knee-drive",
+        "optics",
+        "optical-bridge",
         "black",
-        circle(245.),
-        500.,
-        &[[0., 0., 102.]],
+        oct(945., 320., 136.),
+        262.,
+        &[[0., 0., 258.]],
         false,
         &zero,
     )?;
     add(
-        "shin",
-        "lower-link",
-        "graphite",
-        profile(&[
-            [50., -167.],
-            [280., -192.],
-            [1432., -90.],
-            [1870., -55.],
-            [1870., 60.],
-            [580., 143.],
-            [130., 145.],
-        ]),
-        206.,
-        &[[378., 0., 64.], [1005., 0., 52.]],
-        false,
-        &zero,
-    )?;
-    add(
-        "cover",
-        "shin-guard",
+        "optics",
+        "visor-frame",
         "white",
-        profile(&[
-            [164., 145.],
-            [263., 257.],
-            [552., 249.],
-            [1247., 166.],
-            [1433., 81.],
-            [1356., -29.],
-            [980., -29.],
-            [353., -70.],
-        ]),
-        326.,
-        &[[355., 75., 13.], [1295., 75., 13.]],
+        oct(889., 278., 137.),
+        79.,
+        &[[0., 0., 246.], [-550., 0., 121.], [550., 0., 121.]],
         false,
-        &zero,
+        &[[0., 0., 151.]],
     )?;
     add(
-        "cover",
-        "knee-cap",
+        "optics",
+        "lens-flange",
         "orange",
-        profile(&[
-            [274., 222.],
-            [459., 214.],
-            [520., -20.],
-            [365., -46.],
-            [175., 142.],
-        ]),
-        344.,
-        &[[355., 75., 13.]],
+        circle(367.),
+        125.,
+        &[[0., 0., 245.]],
         false,
-        &zero,
+        &[[0., 0., 239.]],
     )?;
     add(
-        "cover",
-        "vent-insert",
+        "optics",
+        "lens-barrel",
         "graphite",
-        profile(&[
-            [574., 112.],
-            [626., 155.],
-            [1213., 91.],
-            [1180., 51.],
-            [642., 44.],
-        ]),
-        9.,
-        &[],
+        circle(302.),
+        275.,
+        &[[0., 0., 208.]],
         false,
-        &[[0., 0., 166.], [0., 0., -166.]],
+        &[[0., 0., 329.]],
     )?;
     add(
-        "shoe",
-        "foot-pad",
-        "rubber",
-        circle(186.),
-        55.,
+        "cargo",
+        "cargo-bay",
+        "alloy",
+        oct(888., 294., 105.),
+        533.,
         &[],
         true,
-        &[[0., 27.5, 0.]],
+        &zero,
+    )?;
+    add(
+        "cargo",
+        "sample-cartridge",
+        "orange",
+        oct(226., 213., 49.),
+        641.,
+        &[],
+        true,
+        &[[-511., 102., 0.], [0., 102., 0.], [511., 102., 0.]],
+    )?;
+    add(
+        "skids",
+        "landing-runner",
+        "steel",
+        oct(70., 1117., 57.),
+        115.,
+        &[],
+        true,
+        &[[-940., 0., 0.], [940., 0., 0.]],
+    )?;
+    add(
+        "skids",
+        "crush-pad",
+        "rubber",
+        oct(118., 189., 57.),
+        64.,
+        &[],
+        true,
+        &[
+            [-940., -88., -860.],
+            [940., -88., -860.],
+            [-940., -88., 860.],
+            [940., -88., 860.],
+        ],
+    )?;
+    add(
+        "laser",
+        "extractor-yoke",
+        "black",
+        circle(292.),
+        204.,
+        &[[0., 0., 105.]],
+        true,
+        &zero,
+    )?;
+    add(
+        "laser",
+        "gimbal",
+        "orange",
+        oct(226., 192., 72.),
+        394.,
+        &[[0., 0., 96.]],
+        false,
+        &[[0., -216., 61.]],
+    )?;
+    add(
+        "antenna",
+        "comms-mount",
+        "steel",
+        circle(179.),
+        119.,
+        &[[0., 0., 81.]],
+        true,
+        &zero,
+    )?;
+    add(
+        "engine",
+        "propulsion-case",
+        "white",
+        oct(466., 466., 243.),
+        505.,
+        &[[0., 0., 226.]],
+        true,
+        &zero,
+    )?;
+    add(
+        "engine",
+        "pod-cap",
+        "orange",
+        oct(475., 475., 242.),
+        225.,
+        &[[0., 0., 174.]],
+        true,
+        &[[0., 374., 0.]],
+    )?;
+    add(
+        "engine",
+        "manifold",
+        "alloy",
+        circle(387.),
+        91.,
+        &[[0., 0., 135.]],
+        true,
+        &[[0., 539., 0.]],
+    )?;
+    add(
+        "engine",
+        "fuel-inlet",
+        "graphite",
+        circle(205.),
+        611.,
+        &[[0., 0., 103.]],
+        true,
+        &zero,
+    )?;
+    add(
+        "engine",
+        "mounting-band",
+        "black",
+        oct(475., 475., 245.),
+        132.,
+        &[[0., 0., 221.]],
+        true,
+        &[[0., -324., 0.]],
+    )?;
+    add(
+        "bell",
+        "chamber",
+        "steel",
+        circle(289.),
+        212.,
+        &[[0., 0., 162.]],
+        true,
+        &zero,
+    )?;
+    add(
+        "bell",
+        "throat-ring",
+        "alloy",
+        circle(257.),
+        57.,
+        &[[0., 0., 174.]],
+        true,
+        &[[0., -139., 0.]],
+    )?;
+    add(
+        "bell",
+        "outlet-lip",
+        "steel",
+        circle(392.),
+        55.,
+        &[[0., 0., 349.]],
+        true,
+        &[[0., -449., 0.]],
     )?;
     let mut inventory = BTreeMap::new();
     for (id, pieces) in &parts {

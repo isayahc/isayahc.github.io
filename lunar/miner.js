@@ -1,4 +1,4 @@
-// Input, display and sound for the in-page MA-06 mission. Rust owns the run.
+// Input, display and sound for the in-page MA-07 mission. Rust owns the run.
 (function (L, T) {
   'use strict';
   const { min, max, hypot, atan2, PI } = Math;
@@ -14,16 +14,21 @@
   };
   function decode(ptr) {
     if (!ptr) throw new Error('Invalid mining input');
-    const row = read(ptr, 32);
+    const row = read(ptr, 52);
     return {
       x: row[0], z: row[1], heading: row[2], elapsed: row[3], cargo: row[4], target: row[5],
       distance: row[6], near: !!row[7], beam: !!row[8], launch: row[9], won: !!row[10],
       started: !!row[11], reach: row[12], dock: row[13], limit: row[14], grade: row[15], edge: !!row[16], phase: row[17],
+      y: row[30], vy: row[31], vx: row[32], vz: row[33], fuel: row[34], mass: row[35],
+      lift: row[36], fx: row[37], left: row[38], right: row[39], manual: !!row[40],
+      alt: row[41], spin: row[42], landed: !!row[43], loss: row[44], braking: !!row[45],
+      stop: row[46], setHeight: row[47], speed: row[48],
       sites: [18, 21, 24, 27].map(i => ({ x: row[i], z: row[i + 1], fraction: row[i + 2] }))
     };
   }
+  const radarScale = 6.85;
   function radar(ctx, s) {
-    const r = 144, scale = 6.85;
+    const r = 144, scale = radarScale;
     ctx.clearRect(0, 0, 288, 288);
     ctx.save();
     ctx.translate(r, r);
@@ -76,8 +81,13 @@
     const map = get('#radar').getContext('2d'), objective = get('#flight-objective');
     const pause = get('#pause-miner'), resume = get('#continue-miner'), sound = get('#game-sound');
     const slots = [...hud.querySelectorAll('#flight-cargo i')];
-    const held = new Set();
-    const keys = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
+    const held = new Set(), touches = new Map();
+    const assist = get('#height-mode'), brakeVector = get('#brake-vector');
+    const commands = [...hud.querySelectorAll('[data-held]')];
+    const isHeld = code => held.has(code) || [...touches.values()].includes(code);
+    let manual = false;
+    const keys = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',
+      'KeyR','KeyF','KeyX','KeyQ','KeyE','KeyH']);
     const offstage = [...document.querySelectorAll('.site-head, .skip, main > :not(#lunar), footer')];
     const inert = new Map();
     let game = null, level = 0, ended = false, controls = [0, 0];
@@ -117,6 +127,7 @@
 
     function clear() {
       held.clear();
+      touches.clear();
       steerId = digId = null;
       controls = [0, 0];
       destination = null;
@@ -126,6 +137,7 @@
     function begin(sector) {
       clear();
       level = sector;
+      manual = false;
       ended = false;
       notification = '';
       until = 0;
@@ -161,13 +173,29 @@
       ended = complete;
       clear();
       sheet.hidden = false;
+      const failure = [
+        null,
+        ['Hard landing', 'Brake before touchdown. Keep your descent below 1 m/s and horizontal speed below 1.3 m/s.'],
+        ['Out of fuel', 'Coast between burns. Hovering and braking both consume propellant.'],
+        ['Collision', 'Keep the skids clear of the crystals and the lander during descent.'],
+        ['Signal lost', 'Stay inside the survey area and below 9.5 m.']
+      ][game.loss];
+      get('#reset-miner').hidden = !!failure;
+      if (failure) {
+        text('#run-title', failure[0]);
+        text('#run-result', failure[1]);
+        set(resume, 'Retry sector');
+        tone(265, 65, .54);
+        resume.focus({ preventScroll: true });
+        return;
+      }
       text('#run-title', complete ? 'Cargo sent' : 'Paused');
       set(resume, complete ? (level === 2 ? 'Play sector 1' : 'Next sector') : 'Resume');
       text('#reset-miner', complete ? 'Retry' : 'Restart');
       if (complete) {
         let record = 0;
         try {
-          const key = 'ma06.miner.v1.' + level;
+          const key = 'ma07.miner.v1.' + level;
           record = Number(localStorage.getItem(key)) || 0;
           if (!record || game.elapsed < record) localStorage.setItem(key, String(game.elapsed));
         } catch { /* Offline play also works without storage. */ }
@@ -175,17 +203,37 @@
         text('#run-result', clock(game.elapsed) + '  ·  ' + suffix);
         [523, 659, 784, 1046].forEach((n, i) => tone(n, n, .39, .108 * i));
       } else {
-        text('#run-result', game.cargo === 3 ? 'Drive back to the orange lander to ship your cargo.' :
-          'Drive close to each blue crystal and hold to mine. Return all three to the orange lander.');
+        text('#run-result', game.cargo === 3 ? 'Brake beside the orange lander to ship your cargo.' :
+          'Tap a crystal to approach it or steer with thrust. Brake nearby, then hold Mine. Take all three crystals to the orange lander.');
       }
       resume.focus({ preventScroll: true });
     }
     function continueRun() {
-      if (ended) begin((level + 1) % 3);
+      if (game.loss) begin(level);
+      else if (ended) begin((level + 1) % 3);
       else {
         sheet.hidden = true;
         hud.focus({ preventScroll: true });
         switchMode(true);
+      }
+    }
+    function altitudeMode() {
+      if (!open() || game.won) return;
+      manual = !manual;
+      hud.focus({ preventScroll: true });
+      schedule();
+    }
+    assist.addEventListener('click', altitudeMode);
+    for (const button of commands) {
+      button.addEventListener('pointerdown', e => {
+        if (!open()) return;
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        touches.set(e.pointerId, button.dataset.held);
+        schedule();
+      });
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.addEventListener(name, e => touches.delete(e.pointerId));
       }
     }
     launch.addEventListener('click', () => begin(0));
@@ -217,7 +265,10 @@
       if (!open() || !keys.has(e.code)) return;
       if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target !== tool) return;
       e.preventDefault();
-      if (e.code !== 'Space') destination = null;
+      if (e.code === 'KeyH') {
+        if (!e.repeat) altitudeMode();
+        return;
+      }
       held.add(e.code);
       schedule();
     });
@@ -260,8 +311,27 @@
       stick.addEventListener(type, release);
       tool.addEventListener(type, release);
     }
+    function approach(i) {
+      const site = game.sites[i];
+      const x = site.x - game.x, z = site.z - game.z;
+      const radius = (i === 3 ? 5.2 : 4.65) / max(.01, hypot(x, z));
+      destination = { x: site.x - x * radius, z: site.z - z * radius };
+      hud.focus({ preventScroll: true });
+    }
+    mark.addEventListener('click', () => {
+      if (open()) approach(game.target);
+    });
+    map.canvas.addEventListener('pointerdown', e => {
+      if (!open() || e.button) return;
+      const rect = map.canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width - .5) * 288 / radarScale;
+      const z = ((e.clientY - rect.top) / rect.height - .5) * 288 / radarScale;
+      const nearest = game.sites.map((s, i) => ({ i, d: s.fraction < 1 ? hypot(s.x - x, s.z - z) : Infinity }))
+        .sort((a, b) => a.d - b.d)[0];
+      if (nearest.d < 4.7) approach(nearest.i);
+    });
     // A tap on the terrain also sets a destination. Resolve the ground point through
-    // the current camera, then send the same direction inputs as the keyboard.
+    // the current camera. The Rust guidance controller commands and brakes the jets.
     canvas.addEventListener('pointerdown', e => {
       if (!open() || e.button || !camera) return;
       e.preventDefault();
@@ -271,26 +341,32 @@
       ray.unproject(camera).sub(camera.position).normalize();
       if (ray.y >= -.001) return;
       const point = camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y);
-      destination = { x: game.x + point.x, z: game.z + point.z };
+      destination = { x: clamp(game.x + point.x, -14.5, 14.5), z: clamp(game.z + point.z, -14.5, 14.5) };
+      // Stop beside a tapped object. Aim for the side nearest the pilot.
+      game.sites.forEach((site, i) => {
+        if (site.fraction === 1) return;
+        const x = site.x - game.x, z = site.z - game.z;
+        const aim = new T.Vector3(x, i === 3 ? 1.75 : .94, z).project(camera);
+        const hit = hypot((aim.x + 1) * b.width / 2 - e.clientX + b.left,
+          (1 - aim.y) * b.height / 2 - e.clientY + b.top);
+        if (hit > 33 && hypot(site.x - destination.x, site.z - destination.z) > 3.4) return;
+        approach(i);
+      });
     });
 
     function tick(dt) {
       if (!open()) return game;
-      const sign = (letter, arrow) => Number(held.has('Key' + letter) || held.has('Arrow' + arrow));
-      let dx = sign('D', 'Right') - sign('A', 'Left') + controls[0];
-      let dz = sign('S', 'Down') - sign('W', 'Up') + controls[1];
-      if (destination && (dx || dz)) destination = null;
-      if (destination) {
-        const x = destination.x - game.x, z = destination.z - game.z, length = hypot(x, z);
-        if (length < .23 || (game.near && heldDig())) destination = null;
-        else { dx = x / length; dz = z / length; }
-      }
+      const sign = (positive, negative) => Number(isHeld(positive)) - Number(isHeld(negative));
+      const dx = sign('KeyD', 'KeyA') + sign('ArrowRight', 'ArrowLeft') + controls[0];
+      const dz = sign('KeyS', 'KeyW') + sign('ArrowDown', 'ArrowUp') + controls[1];
+      if (dx || dz || isHeld('KeyX')) destination = null;
+      const flags = Number(heldDig()) | (isHeld('KeyX') ? 2 : 0) | (manual ? 4 : 0) | (destination ? 8 : 0);
       const before = game;
-      game = decode(L.api.miner_update(dt, dx, dz, Number(heldDig())));
-      if (destination && (game.edge || (game.near &&
-          hypot(destination.x - game.sites[game.target].x, destination.z - game.sites[game.target].z) < 2.8))) {
-        destination = null;
-      }
+      game = decode(L.api.miner_update(dt, dx, dz, sign('KeyR', 'KeyF'), sign('KeyQ', 'KeyE'),
+        flags, destination?.x || 0, destination?.z || 0));
+      if (game.loss) { overlay(true); return game; }
+      if (destination && (game.edge || (game.speed < .015 &&
+          hypot(destination.x - game.x, destination.z - game.z) < .025))) destination = null;
       if (game.cargo !== before.cargo) {
         destination = null;
         notification = game.cargo === 3 ? 'Cargo full' : '+1 crystal';
@@ -317,11 +393,14 @@
       const pin = new T.Vector3(right, dock ? 4.17 : 2.52, down).project(view);
       const x = (pin.x + 1) * width / 2, y = (1 - pin.y) * height / 2;
       const side = width < 720 ? 45 : 67;
-      const top = width < 720 ? 112 : 60;
+      const top = width < 720 ? 105 : 38;
       const bottom = height - (width < 720 && height > 500 ? 153 : 114);
       const px = clamp(x, side + (dock ? 17 : 0), width - side - (dock ? 17 : 0));
       let py = clamp(y, min(top, height * .24), bottom);
-      if (px < Math.min(width * .49, 242) && py < 140) py = Math.min(height * .43, 145);
+      const leftEdge = get('.readout').getBoundingClientRect().right + 42;
+      if (px < leftEdge && py < assist.getBoundingClientRect().bottom + 22) {
+        py = min(height * .45, assist.getBoundingClientRect().bottom + 25);
+      }
       if (px > width - (width < 720 ? 157 : width * .16 + 66) && py < 210) {
         py = min(height * .49, 116 + min(164, max(width * .11, 92)));
       }
@@ -330,8 +409,33 @@
       mark.style.top = py + 'px';
       mark.classList.toggle('dock', dock);
       mark.hidden = game.won;
+      mark.setAttribute('aria-label', dock ? 'Approach the lander' : 'Approach marked crystal');
+      mark.title = mark.getAttribute('aria-label');
       arrow.style.transform = 'rotate(' + direction + 'rad)';
       set(distance, (dock ? 'Base · ' : '') + game.distance.toFixed(1) + ' m');
+      text('#ground-speed', game.speed.toFixed(1) + ' m/s');
+      text('#skid-alt', max(0, game.alt).toFixed(1) + ' m');
+      text('#fuel-left', Math.ceil(game.fuel * 100) + '%');
+      get('#fuel-left').classList.toggle('low', game.fuel < .2);
+      text('#climb', game.landed ? 'Landed' : (manual || Math.abs(game.vy) > .05) ?
+        (game.vy >= 0 ? '↑ ' : '↓ ') + Math.abs(game.vy).toFixed(1) + ' m/s' : '');
+      get('#climb').classList.toggle('low', game.vy < -.85);
+      assist.setAttribute('aria-pressed', String(!manual));
+      set(assist.querySelector('span'), manual ? 'Manual lift' : 'Alt hold');
+      for (const el of commands) el.classList.toggle('burn', isHeld(el.dataset.held));
+      // Project the stop distance at full horizontal braking thrust onto the surface.
+      brakeVector.hidden = game.speed < .6 || game.won;
+      if (!brakeVector.hidden) {
+        const k = game.stop / game.speed;
+        const point = new T.Vector3(game.vx * k, .1, game.vz * k).project(view);
+        const endX = (point.x + 1) * width / 2, endY = (1 - point.y) * height / 2;
+        const bx = clamp(endX, 49, width - 49);
+        const by = clamp(endY, height * .26, height * .72);
+        brakeVector.style.left = bx + 'px';
+        brakeVector.style.top = by + 'px';
+        brakeVector.firstElementChild.style.transform = 'rotate(' + atan2(game.vx, -game.vz) + 'rad)';
+        set(brakeVector.lastElementChild, game.stop.toFixed(1) + ' m stop');
+      }
       set(objective, game.won ? 'Launching' : dock ? 'Return to base' : 'Mine 3 crystals');
       text('#ore-count', game.cargo + '/3');
       text('.flight-clock', clock(game.elapsed));
@@ -341,10 +445,23 @@
       tool.classList.toggle('ready', game.near);
       tool.style.setProperty('--progress', String(progress));
       set(tool.querySelector('span'), game.beam ? Math.floor(progress * 100) + '%' : 'Hold to mine');
+      const close = game.near || (dock && game.distance <= game.dock);
+      const braking = game.braking && game.speed > .03;
       const message = game.won ? 'Payload secured' : game.beam ? 'Extracting' :
-        game.elapsed < until ? notification : game.near ? 'In range · Hold to mine' :
-        heldDig() && !dock ? 'Move closer to a crystal' : game.edge ? 'Edge of the field' :
-        dock ? 'Drive to the orange lander' : '';
+        game.fuel <= 0 ? 'Fuel depleted' : game.edge ? 'Boundary · Auto brake' :
+        manual && game.vy < -.8 ? 'Falling · Thrust up' :
+        game.elapsed < until ? notification :
+        close && game.y > 4.4 ? 'Descend to reach the surface' :
+        close && Math.abs(game.vy) >= .55 ? 'Steady your altitude' :
+        braking ? 'Braking' : close && dock ? 'Brake to unload' :
+        game.near ? 'In range · Hold to mine' :
+        heldDig() && !dock ? 'Move closer to a crystal' :
+        game.landed ? 'On surface · Thrust up' :
+        destination ? 'Flying to waypoint' :
+        manual ? 'Manual lift · Release to fall' :
+        dock ? 'Brake by the orange lander' :
+        !game.started ? 'Tap a crystal or steer with thrust' :
+        game.speed > .65 && Math.abs(game.fx) + Math.abs(game.left) + Math.abs(game.right) < .1 ? 'Coasting' : '';
       text('#miner-tip', message);
     }
     return { tick, display, exit, open, get active() { return !!game; } };

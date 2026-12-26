@@ -1,69 +1,60 @@
-# MA-06 Lunar Hexapod
+# MA-07 Mining Drone
 
-Open the repository's `index.html` in a browser with WebAssembly and WebGL 2. The rover opens immediately. The checked-in payload runs over a local file URL with no server. The original gear transfer remains at `gripper.html`.
+Open the portfolio's `index.html` in a modern browser with WebGL 2 and WebAssembly. The initial flyby runs from the checked-in files without a server. A still image covers startup and browsers without 3D support. The original MA gripper is available at `gripper.html`.
 
-## What runs where
+## Fly Space Miner
 
-- [FormaRust's workbench](https://github.com/Mapped-Assembly/FormaRust/tree/e86690be556897795a942e702d2e8e31220e3dee/crates/forma-core) builds 23 distinct solid models from the operations in [cad.rs](engine/src/bin/cad.rs). Their tessellations, STEP files and editable trees all come from the same designs. The assembly uses 90 placements in 37 rigid groups.
-- [The Rust adapter](engine/src/lib.rs) gives a FormaRust `Scene` its transform hierarchy, calculates foot targets over a [periodic terrain](engine/src/terrain.rs) and calls `forma_core::ik::solve` for each leg at every pose. The native build and the WebAssembly module share the adapter. The module exposes the transforms and gait data through typed memory. The browser can seek directly to a pose.
-- [rover.js](rover.js) displays the workbench meshes in Three.js and adds decorative hardware, cables, optics and markings. [terrain.js](terrain.js) displays the shared ground grid, dust, stars and distant landscape. [stage.js](stage.js) handles framing and lighting. [viewer.js](viewer.js) controls playback and the overlays.
+Choose **Play Space Miner** for a timed mission. Collect three cyan crystals in any order, then brake beside the orange lander to send the cargo home. Try the next sector or replay one to beat your time. The clock and propellant use start with the first command. Best times use local browser storage where available. Sound starts muted.
 
-This is a kinematic concept. Stance and swing are planned, and the joint solver tracks the requested ankle positions. The demo does not simulate contact forces, traction, balance or material strength. The CAD files cover the modeled solids. Render details are excluded. Clearances and manufacturability are unverified.
-
-## Space Miner
-
-The opening shot follows the MA-06 on a repeating route. Every four strides it stops with all six feet down and extracts a deposit. Choose **Play Space Miner** to start a separate timed run with the same rover. The portfolio stays on its previous view while you play. **Exit** returns to that view.
-
-| Action | Desktop | Touch |
+| Action | Keyboard | Touch or mouse |
 | --- | --- | --- |
-| Move | WASD, arrow keys or click the ground | Drag the stick or tap the ground |
-| Extract | Hold Space or the mine button | Hold the mine button |
-| Pause and resume | P, Escape or the pause control | Pause and Resume |
-| Leave | Exit or Back to portfolio | Exit or Back to portfolio |
+| Fire lateral thrusters | WASD or arrows | Drag the stick on touch screens |
+| Fly to a point | Tab to the range marker and press Enter | Tap a deposit, terrain point, range marker or radar target |
+| Brake horizontally | Hold X | Hold Brake on touch screens |
+| Raise or lower the altitude target | R or F | Up or down |
+| Turn left or right | Q or E | Curved arrows |
+| Toggle altitude hold | H | Alt hold or Manual lift |
+| Extract | Hold Space | Hold the mining button |
+| Pause or resume | P or Escape | Pause or Resume |
+| Return to the previous portfolio view | Tab to Exit and press Enter | Exit or Back to portfolio |
 
-Mine the three cyan deposits in any order. The marker points to the nearest remaining crystal, and the radar shows the whole field. The beam locks in range. Releasing early keeps the work on that deposit. When the cargo rack is full, approach the orange lander to launch. Finish a sector to retry it or try the next of three layouts. The clock counts active simulation time from the first input. Personal bests use browser storage when available. Audio is opt-in.
+The camera stays north-up. A short lateral burn changes velocity. Release the stick to coast, then use opposite thrust or X to stop. The orange marker estimates where full braking would bring the drone to rest. A waypoint uses the same thrusters, steers around blocking deposits and the lander, and brakes on approach. Direct lateral input or braking cancels it.
 
-[The mining controller](engine/src/mining.rs) runs at 60 fixed steps per simulated second. It owns the sector layout, standoff distances, mining progress, launch, chassis motion and footholds. The rig shares the original FormaRust scene and bounded leg solver. Free driving uses a shallower version of the same terrain, with the rendered height scale supplied by the controller. The two tripods alternate support while the body changes direction. The contact rules are kinematic. Rocks, the crystals, the return vehicle, the beam and cargo indicators are game scenery and effects outside the downloadable CAD inventory.
+**Altitude hold starts on.** It spends propellant to maintain height above the scene datum. The clearance readout measures actual space under the skids. Turning hold off hands you the lift engines immediately. Hold R or the up arrow on the touch panel to burn and release to fall. To practice a soft landing, lower the setpoint with F in assisted mode. Keep touchdown speed below 1.05 m/s vertically and 1.3 m/s horizontally.
 
-[The game interface](miner.js) translates keyboard and pointer input, projects the target and draws the map. [The field renderer](field.js) places the deposits, beam, cargo and lander from the WebAssembly state. [The browser module tests](engine/parity.cjs) drive every sector, compare two update rates, check terrain height at each foot and verify that the automated route mines while fully planted.
+Within 5.9 m of a deposit the mining control also requests horizontal braking. Extraction requires horizontal speed below 0.68 m/s, vertical speed below 0.55 m/s and a center height at most 4.4 m. A full extraction takes 1.35 seconds of stable aim. Partial progress stays with the deposit. The lander accepts a full load under the same speed and height conditions within 6.1 m.
 
-## Explore
+## Inspect the mechanism
 
-- Drag to orbit. In full screen, use two fingers or the wheel to zoom.
-- Select **Camera → Gait analysis** to scrub a stride and inspect the largest ankle positioning error among the six legs. Orange marks stance and blue marks swing.
-- Select **Explode** to separate the assemblies. **CAD files** downloads the individual STEP solids, workbench trees, placement manifest and initial scene. **Assemble** restores the prior view if the camera was left alone.
-- With the viewport focused, use the arrow keys to orbit, plus and minus to zoom, Space to play or pause, E to separate parts and R to reset the camera.
-- Reduced motion starts paused. The render loop stops offscreen and in hidden tabs. The two WebP posters show the opening pose if the 3D view is unavailable.
+Drag to orbit and use the wheel in full screen or pinch to zoom. With the viewport focused, the arrow keys orbit, plus and minus zoom, Space toggles playback, E separates the assemblies and R resets the camera. **Camera → Flight data** displays nominal speed, lift and clearance. Drag the timeline to scrub the flyby. **Explode → CAD files** downloads STEP solids, editable feature trees, the part manifest and the initial scene.
 
-## Make a portable copy
+## How it works
 
-From the repository root with Python 3.10 or later, run
+- [FormaRust's workbench](https://github.com/Mapped-Assembly/FormaRust/tree/e86690be556897795a942e702d2e8e31220e3dee/crates/forma-core) creates 29 distinct solid designs from [cad.rs](engine/src/bin/cad.rs). Their display triangles, STEP files and workbench trees share source geometry. The scene uses 62 placements across 16 moving groups. [The Rust adapter](engine/src/lib.rs) builds and validates a FormaRust `Scene`, gets engine lever arms and skid height from scene transforms, and exposes typed arrays for native and browser use.
+- The opening is a scripted 48-second flight with four stops on a periodic terrain. [The flight simulator](engine/src/mining.rs) drives the playable mission at 120 fixed steps per simulated second. It integrates translation in three axes and yaw. It models a local constant 1.62 m/s² gravity field, no atmospheric drag, finite thrust and fuel, a level deck, powered yaw control, simplified skid contacts and a powered range guard. Pitch and roll are assumed stabilized. The model is a custom Rust integrator compiled to WebAssembly. It does not run MuJoCo or simulate a complete six-axis spacecraft.
+- The vehicle is fictional. Dry mass is 158 kg. It starts with 22 kg of propellant and takes on 8 kg per crystal. The four lift engines can supply 744 N total. Opposed jets supply up to 480 N of lateral thrust, with differential firing for yaw. The simulator subtracts propellant from the magnitude of the active jet forces using an assumed effective exhaust velocity of 2,100 m/s. The stopping estimate assumes constant mass and maximum available horizontal thrust. Impacts, the mining laser, cargo transfer and return launch are simplified for play.
+- [drone.js](drone.js) renders the workbench meshes using Three.js and adds cables, markings, lights, hardware and exhaust. [terrain.js](terrain.js) shares the height grid with Rust. [field.js](field.js) draws the beam, crystals and lander. These visual extras are outside the CAD inventory. The exported parts are concept geometry. Fit, structural integrity and flight performance are unverified.
 
-```sh
-python3 lunar/export.py MA-06-Space-Miner.html
-```
+The environment and controls draw on [NASA Glenn's Moon overview](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/moon/) and [NASA's guidance, navigation and control overview](https://www.nasa.gov/smallsat-institute/sst-soa/guidance-navigation-and-control/). Vehicle dimensions, thruster specifications and game rules are design choices.
 
-The HTML embeds the runtime, CAD archive, both 3D viewers, project thumbnails, type, styles, scripts and license notices. The other project pages, demos, tutorial and external profiles remain links. [Vendor notes](../vendor/README.md) document the Three.js build. Space Grotesk Bold is subset under the [SIL Open Font License](type/OFL.txt).
+## Rebuild and check
 
-## Rebuild and verify the engine
-
-Use a separate FormaRust checkout next to the portfolio repository. The build checks that the core source matches the pinned commit. With Rust, Node.js and Python installed, run these commands in the portfolio root on a fresh checkout.
+Run these commands from the portfolio root with Python 3, Node.js and a current Rust toolchain. Use a clean sibling checkout of FormaRust at the pinned revision.
 
 ```sh
 git clone https://github.com/Mapped-Assembly/FormaRust.git ../FormaRust
 git -C ../FormaRust checkout --detach e86690be556897795a942e702d2e8e31220e3dee
 rustup target add wasm32-unknown-unknown
 python3 lunar/engine/build.py
+python3 lunar/export.py MA-07-Space-Miner.html
 ```
 
-That regenerates `lunar/engine/src/inventory.json` and `lunar/ma06.js`, runs the Rust unit tests and compares the embedded module with 2,049 native samples, including partially separated poses. The downloadable archive is also available under `lunar/engine/target/MA-06-CAD.zip`.
+The build regenerates `lunar/engine/src/inventory.json`, `lunar/ma07.js` and `lunar/engine/target/MA-07-CAD.zip`. It runs six Rust tests, including all 18 sector and collection-order combinations. [parity.cjs](engine/parity.cjs) verifies the embedded module digest and compares 513 native inspection poses and 720 piloted frames with WebAssembly. Open [check-motion.html](check-motion.html) to test the browser module independently of WebGL. It checks the flyby seam, powered hover, free fall, coasting, braking, update-rate independence and three trips home.
 
-Open [check-motion.html](check-motion.html) locally to check the actual render transforms against the solver over 32 strides. It measures foot slip during stance, ground contact at the foot center, ankle alignment, stance count and continuity across the terrain wrap. It uses the solver's 0.5 mm convergence threshold.
-
-To independently verify the STEP files with FreeCAD's Open CASCADE kernel, use a Python environment with the FreeCAD and Part modules. For example, on a system with the modules installed under `/usr/lib/freecad/lib`, run
+For a second geometry kernel check, use a Python installation with FreeCAD and Part available. On Linux with FreeCAD installed in `/usr/lib/freecad/lib`, run
 
 ```sh
-PYTHONPATH=/usr/lib/freecad/lib /usr/bin/python3 lunar/engine/verify_step.py lunar/engine/target/cad
+PYTHONPATH=/usr/lib/freecad/lib /usr/bin/python3 lunar/engine/verify_step.py lunar/engine/target/drone
 ```
 
-The check validates the manifest digests and requires a single valid solid in each file with a volume matching FormaRust within one part per million.
+The check verifies file digests and requires one valid solid per STEP file with a volume within one part per million of the workbench result. The HTML export includes the landing scene, mini-game and gripper. Other projects and tutorials retain their hosted links.

@@ -1,4 +1,4 @@
-// A repeating strip under the rover and a distant, non-translating mountain ring.
+// A repeating strip under the drone and a distant, non-translating mountain ring.
 (function (L, T) {
   'use strict';
   if (!T) return;
@@ -184,7 +184,7 @@
     return map;
   }
 
-  // The geometry, rock positions and inverse kinematics use the same periodic height field.
+  // The geometry, rock positions and flight model use the same periodic height field.
   const { length, divisions } = L;
   const cell = length / divisions;
   const height = (x, z) => L.api.sample_height(x, z);
@@ -295,8 +295,16 @@
     const ground = makeGround(map);
     tile.add(ground);
     scatter(tile, ground, map);
-    // The second strip always covers the edge visible ahead or behind the rover.
+    // The second strip always covers the edge visible ahead or behind the drone.
     const tiles = [tile, tile.clone()];
+    // Continue the relief beyond the left and right edges on wide play screens.
+    const margins = [-1, 1].flatMap(side => tiles.map((source, index) => {
+      const extra = ground.clone();
+      extra.scale.x = -1;
+      extra.visible = false;
+      scene.add(extra);
+      return { side, index, extra };
+    }));
     // The play camera sees these pebbles from overhead. Use twenty triangles
     // instead of eighty per pebble and keep the more detailed ones for close-ups.
     const pebbleSets = tiles.map(t => t.getObjectByName('field-stones'));
@@ -325,71 +333,6 @@
       scene.add(patch);
       return patch;
     }
-    const sole = texture(64, 64, ctx => {
-      ctx.beginPath();
-      ctx.arc(32, 32, 27, 0, tau);
-      ctx.fillStyle = '#080a0d88';
-      ctx.fill();
-      ctx.strokeStyle = '#050509cc';
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.clip();
-      for (let x = 5; x < 64; x += 11) ctx.fillRect(x, 0, 5, 64);
-    });
-    const imprint = new T.MeshBasicMaterial({ map: sole, transparent: true, opacity: .52, depthWrite: false });
-    const dustSprite = new T.PointsMaterial({
-      color: 0xd1cdc4, map: glow(), size: .096, transparent: true, opacity: .55, depthWrite: false
-    });
-    function tracks() {
-      const marks = new T.InstancedMesh(plane, imprint, 9);
-      marks.frustumCulled = false;
-      scene.add(marks);
-      const dummy = new T.Object3D(), up = new T.Vector3(0, 1, 0), normal = new T.Vector3();
-      const particles = new T.BufferGeometry();
-      const points = new T.BufferAttribute(new Float32Array(28 * 3), 3);
-      particles.setAttribute('position', points);
-      const cloud = new T.Points(particles, dustSprite);
-      cloud.frustumCulled = false;
-      scene.add(cloud);
-      const seed = Array.from({ length: points.count }, () => [rng() - .5, rng(), rng()]);
-      let anchor;
-      function update(x, origin, travel, u, split, game) {
-        marks.visible = !game;
-        if (game) {
-          cloud.visible = false;
-          return;
-        }
-        if (anchor !== origin) {
-          for (let i = 0; i < marks.count; i++) {
-            const z = origin - i * L.step, y = height(x, z);
-            dummy.position.set(x, y + .008, -i * L.step);
-            normal.set(height(x - .14, z) - height(x + .14, z), .28,
-              height(x, z - .14) - height(x, z + .14)).normalize();
-            dummy.quaternion.setFromUnitVectors(up, normal);
-            dummy.rotateX(-PI / 2);
-            dummy.scale.setScalar(.425);
-            dummy.updateMatrix();
-            marks.setMatrixAt(i, dummy.matrix);
-          }
-          marks.instanceMatrix.needsUpdate = true;
-          anchor = origin;
-        }
-        marks.position.z = origin - travel;
-        const phase = (u + 1 - L.stance) % 1;
-        cloud.visible = phase < .49 && split < .25;
-        if (!cloud.visible) return;
-        const from = origin - (u < L.stance ? L.step : 0);
-        for (let i = 0; i < points.count; i++) {
-          const [a, b, c] = seed[i];
-          const dt = phase - .12 * c;
-          const h = (b * 1.91 + .22) * dt - 5.8 * dt * dt;
-          points.setXYZ(i, x + a * (.26 + dt * 1.47), height(x, from) + min(h, .29) - (dt < 0 ? 1 : 0),
-            from - travel - dt * (c + .53) - .105);
-        }
-        points.needsUpdate = true;
-      }
-      return { update };
-    }
     function move(travel, game) {
       for (const stones of pebbleSets) {
         stones.geometry = game ? distant : pebbles;
@@ -404,8 +347,16 @@
       tiles[1].visible = Math.abs(z) > 3;
       tiles[0].position.z = -z;
       tiles[1].position.z = -z + (z > 0 ? length : -length);
+      for (const { side, index, extra } of margins) {
+        extra.visible = !!game && tiles[index].visible && (index === 0 || z < 0);
+        if (extra.visible) {
+          extra.scale.y = game.grade;
+          extra.position.copy(tiles[index].position);
+          extra.position.x += side * length;
+        }
+      }
     }
-    return { height, contact, tracks, move, skyPosition };
+    return { height, contact, move, skyPosition };
   }
 
   Object.assign(L, { terrain, glow, reflections, length });

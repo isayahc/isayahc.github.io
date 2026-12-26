@@ -29,7 +29,7 @@
   overscroll-behavior: none;
 }
 body:has(#lunar.mining) { overflow: hidden }
-.mining .landing, .mining .anatomy, #lunar.mining .skeleton { display: none }
+.mining .landing, .mining .anatomy { display: none }
 #lunar.mining .viewport { cursor: crosshair; touch-action: none; filter: none }
 .mining .stage-shade {
   background: radial-gradient(ellipse, transparent 36%, #020a173f 76%, #03070fb0),
@@ -117,7 +117,8 @@ body:has(#lunar.mining) { overflow: hidden }
   border-radius: 30px;
   box-shadow: 0 3px 16px #02060a42;
 }
-#waypoint {
+#lunar #mining-hud #waypoint:not([hidden]) {
+  height: 31px;
   display: flex;
   gap: 5px;
   align-items: center;
@@ -127,7 +128,7 @@ body:has(#lunar.mining) { overflow: hidden }
   font: 700 13px var(--mono);
   transform: translate(-50%,-50%);
 }
-#waypoint.dock { color: #ffac68; border-color: #ffac6884 }
+#lunar #mining-hud #waypoint.dock { color: #ffac68; border-color: #ffac6884 }
 #lunar #waypoint svg { height: 16px; width: 16px; stroke-width: 2.3 }
 #miner-tip {
   bottom: max(calc(var(--pad) + 8px), env(safe-area-inset-bottom));
@@ -277,4 +278,100 @@ body:has(#lunar.mining) { overflow: hidden }
   #flight-stick i { width: 33px; height: 33px }
   #radar { width: 67px }
   #lunar #play-miner { height: 33px }
+}
+
+/* Live flight instruments. Distances are in metres from the skids to the terrain. */
+.run-name .readout {
+  margin-top: 16px;
+  gap: 0;
+  width: fit-content;
+  border-radius: 12px;
+  border: var(--line);
+  background: #07111dc7;
+  text-shadow: none;
+}
+.readout > div { display: grid; gap: 4px; padding: 10px 14px }
+.readout span { font: 600 10px/1.2 var(--mono); color: #b5c9dc; letter-spacing: .07em; text-transform: uppercase }
+.readout b { font: 700 14px/1.1 var(--mono) }
+.readout b.low { color: #ff9651 }
+#lunar #mining-hud #height-mode {
+  margin-top: 8px;
+  padding: 0 12px;
+  height: 36px;
+  font: 600 13px Arial, sans-serif;
+  color: var(--aqua);
+}
+#height-mode i { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+#height-mode kbd { font: 600 12px var(--mono); border: 1px solid #ffffff63; padding: 1px 4px; border-radius: 4px }
+#lunar #mining-hud #height-mode[aria-pressed=false] { color: #ffac73; border-color: currentColor }
+#brake-vector {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: #ffb271;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#brake-vector i { width: 14px; height: 17px; background: currentColor; clip-path: polygon(50% 0,100% 100%,50% 74%,0 100%) }
+#brake-vector span { font: bold 11px/1.1 var(--mono); padding: 4px 6px; border-radius: 4px; background: #0a0e17bb }
+.flight-commands { display: none }
+#mining-help kbd:not(:first-child) { margin-left: 13px }
+#miner-tip { bottom: max(calc(var(--pad) + 79px), env(safe-area-inset-bottom)) }
+@media (max-width: 920px) {
+  #mining-help, #mining-help kbd { font-size: 12px }
+  #mining-help kbd:not(:first-child) { margin-left: 5px }
+}
+@media (max-width: 720px), (any-pointer: coarse) {
+  #height-mode kbd { display: none }
+  #lunar #mining-hud #height-mode { height: 34px; font-size: 12px; margin-top: 6px }
+  .run-name .readout { margin-top: 10px; border-radius: 9px }
+  .readout > div { padding: 8px; gap: 3px }
+  .readout span { font-size: 9px }
+  .readout b { font-size: 12px }
+  .flight-commands {
+    display: grid;
+    position: absolute;
+    left: 51%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    gap: 4px;
+    grid-template-columns: repeat(2, min(11.6vw, 44px));
+  }
+  #lunar #mining-hud .flight-commands button {
+    width: 100%; height: 38px; padding: 0; font-size: 22px;
+  }
+  #lunar #mining-hud .flight-commands [data-held="KeyX"] {
+    grid-column: 1 / -1; font-size: 13px; color: #ffb681; border-color: #ff9b5c92;
+  }
+  .flight-commands [data-held="KeyR"] { order: -2 }
+  .flight-commands [data-held="KeyF"] { order: -1 }
+  #lunar #mining-hud .flight-commands button.burn { background: var(--signal); color: #07101a }
+  #miner-tip { bottom: calc(max(env(safe-area-inset-bottom), 12px) + 149px); font-size: 12px; padding: 9px 12px }
+}
+@media (max-width: 355px) {
+  #flight-stick { width: 84px; height: 84px }
+  #lunar #flight-stick svg { width: 80px; height: 80px }
+  #flight-stick i { width: 36px; height: 36px }
+  #mining-help { width: 84px }
+  #lunar #mining-hud #extract { width: 80px; height: 80px; font-size: 11px }
+  .readout > div { padding-inline: 6px }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  #miner-tip { bottom: 72px; font-size: 12px; padding: 6px 12px }
+  .flight-commands { grid-template-columns: repeat(4, 40px) 65px }
+  #lunar #mining-hud .flight-commands [data-held="KeyX"] { grid-column: auto }
+  .run-name .readout { margin-top: 7px }
+  .readout > div { padding: 6px 8px }
+  #lunar #mining-hud #height-mode { margin-top: 4px; height: 29px }
+}
+
+#lunar #mining-hud #waypoint:hover { background: #193947; border-color: currentColor }
+#climb { font: 600 12px var(--mono); text-shadow: 0 1px 3px black }
+#climb.low { color: #ffad69 }
+#radar { pointer-events: auto; touch-action: none; cursor: crosshair }
+#lunar #mining-hud .vertical-control { align-items: baseline }
+@media (max-width: 720px), (any-pointer: coarse) {
+  #climb { font-size: 11px }
+  #lunar #mining-hud #waypoint { height: 29px; font-size: 12px }
 }

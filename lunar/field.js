@@ -1,4 +1,4 @@
-// The mission state comes from the same WASM instance that drives the six legs.
+// The mission state and vehicle pose come from the same WebAssembly instance.
 (function (L, T) {
   'use strict';
   if (!T) return;
@@ -109,7 +109,7 @@
     }
   }
 
-  function miningField(scene, rover) {
+  function miningField(scene, drone) {
     const steel = metal(0x627486), dark = metal(0x17202d);
     const ivory = metal(0xe2e4dd, .21), orange = metal(0xff5b0b, .28);
     const amber = light(0xff9c41), ice = light(0x82f9ff), white = light(0xfff3ca);
@@ -175,21 +175,20 @@
     halo(exhaust, 0xff8f27, 4, -.46, .98);
 
     const bins = [0, 1, 2].map(i => {
-      const tank = group(rover.hull.lid);
-      tank.position.set((i - 1) * .22, .36, -.593);
-      box(tank, dark, .218, .245, .642, 0, 0, 0);
-      const bar = box(tank, ice, .15, .046, .485, 0, .128, 0);
-      for (const side of [-1, 1]) box(tank, steel, .205, .286, .063, 0, 0, side * .27);
+      const tank = group(drone.hull.cargo);
+      tank.position.set((i - 1) * .511, .456, 0);
+      const bar = box(tank, ice, .217, .036, .30, 0, 0, 0);
       return { tank, bar };
     });
 
-    const head = group(rover.hull.scanner);
-    drum(head, steel, .093, .79, .571);
-    drum(head, orange, .149, .128, .924);
-    const emitter = group(head);
-    emitter.position.y = 1;
-    box(emitter, dark, .29, .25, .53, 0, 0, .075);
-    box(emitter, ice, .17, .15, .05, 0, 0, .35);
+    const emitter = group(drone.hull.laser);
+    emitter.position.set(0, -.216, .06);
+    const tip = group(emitter);
+    tip.rotation.x = PI / 2;
+    drum(tip, steel, .158, .191, .244);
+    drum(tip, dark, .129, .178, .422);
+    drum(tip, orange, .145, .056, .522);
+    drum(tip, ice, .093, .025, .557);
     const jet = group(scene);
     const shaft = group(jet);
     const core = drum(shaft, light(0xf5ffff), .032, 1, .5);
@@ -214,7 +213,7 @@
       aim.y += .99 * vein.vein.scale.y + .24 + .11 * sin(time * 8);
       aim.x += .14 * cos(time * 9);
       emitter.lookAt(aim);
-      emitter.localToWorld(source.set(0, 0, .36));
+      emitter.localToWorld(source.set(0, 0, .57));
       delta.subVectors(aim, source);
       shaft.position.copy(source);
       shaft.scale.y = delta.length();
@@ -235,9 +234,6 @@
       const flying = game && game.launch > .5;
       const target = game ? game.target : 0;
       jet.visible = !!(game ? game.beam : tour && tour[5]);
-      const rise = game ? 1 : tour ? min(clamp(tour[1] / .2), clamp((1.94 - tour[1]) / .36)) : 0;
-      head.visible = rise > 0;
-      head.scale.setScalar(rise);
       for (const [i, bin] of bins.entries()) {
         bin.tank.visible = !!game;
         bin.bar.visible = !!game && i < game.cargo && game.launch < .5;

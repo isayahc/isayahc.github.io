@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="lunar/miner.css">
   <script defer src="home.js"></script>
   <script defer src="vendor/cell-three.js"></script>
-  <script defer src="lunar/ma06.js"></script>
-  <script defer src="lunar/rover.js"></script>
+  <script defer src="lunar/ma07.js"></script>
+  <script defer src="lunar/drone.js"></script>
   <script defer src="lunar/terrain.js"></script>
   <script defer src="lunar/field.js"></script>
   <script defer src="lunar/miner.js"></script>
@@ -45,15 +45,14 @@
     <section id="lunar" aria-labelledby="mission-name">
       <picture class="still">
         <source media="(max-aspect-ratio: 4/5)" srcset="lunar/portrait.webp">
-        <img src="lunar/landscape.webp" fetchpriority="high" alt="An orange and ivory six-legged rover walks across a rocky lunar plain beneath a crescent Earth.">
+        <img src="lunar/landscape.webp" fetchpriority="high" alt="A rocket-powered mining drone hovers over the lunar surface beneath a crescent Earth.">
       </picture>
-      <canvas class="viewport" tabindex="0" aria-label="Lunar Hexapod. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
+      <canvas class="viewport" tabindex="0" aria-label="Mining Drone. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
       <div class="stage-shade"></div>
-      <svg class="skeleton" aria-hidden="true"></svg>
       <div class="landing">
         <div class="mission">
-          <div class="kicker"><span class="accent-line"></span>MA-06 <span class="slash">/</span> <span id="mode">Kinematic study</span></div>
-          <h1 id="mission-name">Lunar Hexapod</h1>
+          <div class="kicker"><span class="accent-line"></span>MA-07 <span class="slash">/</span> <span id="mode">Lunar flight</span></div>
+          <h1 id="mission-name">Mining Drone</h1>
           <div class="launch-row">
             <button id="play-miner" type="button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 3.8 2 4.4 4.5l1.1 5c.6 3.1-1.7 4.4-3.5 2.7L15.7 16H8.3L6 18.2c-1.8 1.7-4.1.4-3.5-2.7l1.1-5C4.2 8 5 6 8 6Z"/><path d="M6.1 11.1h4.1M8.2 9v4.2M15 12h.25m2-2h.25"/></svg>
@@ -66,14 +65,12 @@
         </div>
         <div class="pilot" hidden>
           <button type="button" id="cad-parts" hidden>↓ CAD files · STEP + trees</button>
-          <div id="ik-error"></div>
-          <label class="stride-line" hidden>
-            <span>Stride</span>
-            <input id="stride" aria-label="Scrub the walking cycle" type="range" min="0" max="1000" step="1" value="0">
-            <span id="contacts"></span><span id="swinging"></span>
+          <label class="flight-line" hidden>
+            <span id="telemetry"></span>
+            <input id="flight-time" aria-label="Scrub the lunar flight" type="range" min="0" max="47999" step="1" value="428">
           </label>
           <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c-4.2-.5-7-2.4-7-5 0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.1-2.7 3.9-6.5 4.6M7 14l3 3-3 3"/></svg>Drag to orbit</div>
-          <div class="tools" role="group" aria-label="Rover controls">
+          <div class="tools" role="group" aria-label="Drone controls">
             <button class="key" id="run" type="button" title="Pause" aria-label="Pause">
               <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>
               <svg class="start-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></svg>
@@ -87,7 +84,7 @@
                 <button data-view="track" aria-pressed="true">Tracking</button>
                 <button data-view="orbit" aria-pressed="false">Auto orbit</button>
                 <button data-view="side" aria-pressed="false">Side profile</button>
-                <button data-view="gait" aria-pressed="false">Gait analysis</button>
+                <button data-view="flight" aria-pressed="false">Flight data</button>
                 <button data-view="top" aria-pressed="false">Overhead</button>
                 <button data-view="pod" aria-pressed="false">Sensor close-up</button>
               </div>
@@ -116,6 +113,17 @@
               <span id="ore-count">0/3</span>
               <span class="flight-clock">00:00.0</span>
             </div>
+            <div class="readout">
+              <div><span>Speed</span><b id="ground-speed">0.0 m/s</b></div>
+              <div><span>Clearance</span><b id="skid-alt">1.4 m</b></div>
+              <div><span>Fuel</span><b id="fuel-left">100%</b></div>
+            </div>
+            <div class="vertical-control">
+              <button id="height-mode" type="button" aria-label="Altitude hold" aria-pressed="true" title="Toggle automatic altitude hold (H)">
+                <i></i><span>Alt hold</span><kbd>H</kbd>
+              </button>
+              <span id="climb" title="Vertical speed"></span>
+            </div>
           </div>
           <div class="flight-keys">
             <button type="button" id="game-sound" aria-label="Sound" title="Sound" aria-pressed="false">
@@ -129,18 +137,28 @@
             </button>
           </div>
         </div>
-        <canvas id="radar" width="288" height="288" aria-label="Local map. The rover is white, crystals are blue, and the lander is orange."></canvas>
-        <div id="waypoint" aria-hidden="true">
-          <svg viewBox="0 0 16 16"><path d="M2 4 8 13 14 4"/></svg><span></span>
-        </div>
+        <canvas id="radar" width="288" height="288" aria-label="Local map. The drone is white, crystals are blue, and the lander is orange. Tap a target to approach."></canvas>
+        <div id="brake-vector" hidden aria-hidden="true"><i></i><span></span></div>
+        <button id="waypoint" type="button" aria-label="Approach marked crystal">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4 8 13 14 4"/></svg><span></span>
+        </button>
         <div id="miner-tip" role="status" aria-live="polite"></div>
         <div class="drive-panel">
-          <div id="flight-stick" role="group" aria-label="Drag to drive">
+          <div id="flight-stick" role="group" aria-label="Drag to thrust">
             <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m45 15 5-5 5 5m-10 70 5 5 5-5M15 45l-5 5 5 5m70-10 5 5-5 5"/></svg>
             <i></i>
           </div>
-          <div id="mining-help"><span class="keyboard-help"><kbd>WASD</kbd> or <kbd>↑←↓→</kbd> to drive</span>
-            <span class="touch-help">Drag to drive</span></div>
+          <div id="mining-help">
+            <span class="keyboard-help"><kbd>WASD</kbd> Thrust <kbd>X</kbd> Brake <kbd>R F</kbd> Lift / lower <kbd>Q E</kbd> Yaw</span>
+            <span class="touch-help">Drag to thrust</span>
+          </div>
+          <div class="flight-commands">
+            <button type="button" data-held="KeyQ" aria-label="Turn left">↶</button>
+            <button type="button" data-held="KeyR" aria-label="Thrust up">↑</button>
+            <button type="button" data-held="KeyF" aria-label="Lower altitude">↓</button>
+            <button type="button" data-held="KeyE" aria-label="Turn right">↷</button>
+            <button type="button" data-held="KeyX">Brake</button>
+          </div>
           <button type="button" id="extract" aria-label="Hold to mine">
             <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m6 10 8-7 8 7v9l-8 6-8-6zM6 10l8 4 8-4m-8 4v11m0-11V3"/></svg>
             <span>Hold to mine</span><kbd>Space</kbd>
@@ -161,10 +179,10 @@
       </div>
       <div class="anatomy" aria-hidden="true" hidden>
         <svg class="leaders"></svg>
-        <span data-part="head">Stereo cameras</span>
-        <span data-part="scanner">Range scanner</span>
-        <span data-part="battery">Battery pack</span>
-        <span data-part="leg">Knee drive</span>
+        <span data-part="optics">Optical array</span>
+        <span data-part="engine-2">Lift engine</span>
+        <span data-part="antenna">Relay antenna</span>
+        <span data-part="laser">Mining laser</span>
       </div>
     </section>
 

@@ -1,7 +1,6 @@
 //! The surface is a periodic grid shared by the solver and the render mesh.
 pub const CELLS: usize = 192;
-pub const STRIDE: f64 = 1.5;
-pub const LENGTH: f64 = 32.0 * STRIDE;
+pub const LENGTH: f64 = 48.;
 const PITCH: f64 = LENGTH / CELLS as f64;
 
 pub struct Terrain(pub Vec<f32>);

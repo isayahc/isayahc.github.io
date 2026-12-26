@@ -1,74 +1,88 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>MA-06 kinematics check</title>
-<pre id="report">Checking the walking cycle…</pre>
-<script src="../vendor/cell-three.js"></script>
-<script src="ma06.js"></script>
-<script src="rover.js"></script>
-<script src="terrain.js"></script>
+<title>MA-07 flight checks</title>
+<pre id="report">Checking the flight computer…</pre>
+<script src="ma07.js"></script>
 <script>
-  // Run in a browser even without WebGL. Exercise the production transform tree, not a second model.
+  'use strict';
   const report = document.getElementById('report');
-  const L = window.Lunar, T = window.Cell3D;
-  const scene = new T.Scene(), ground = L.terrain(scene), robot = L.assemble(scene, ground);
-  const previous = new Map();
-  const endpoint = new T.Vector3(), socket = new T.Vector3();
-  const samples = 2048;
-  let maxGap = 0, maxSlide = 0, low = 0, minStance = 6;
-  function requireTrue(value, message) {
+  function check(value, message) {
     if (value) return;
     report.textContent = 'FAIL — ' + message;
-    throw Error(message);
+    throw new Error(message);
   }
-  function cycle() {
-    return robot.legs.flatMap(leg => [leg.shoe, leg.femur, leg.shin])
-      .concat(Object.values(robot.hull)).flatMap(obj => {
-        obj.updateWorldMatrix(true, false);
-        return obj.matrixWorld.toArray();
-      });
+  const bytes = Uint8Array.from(atob(window.MA07.wasm), c => c.charCodeAt(0));
+  const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+  function read(ptr, size) {
+    check(ptr, 'null sample');
+    const values = new Float64Array(api.memory.buffer, ptr, size).slice();
+    check(values.every(Number.isFinite), 'non-finite sample');
+    return values;
   }
-  robot.pose(0, 0);
-  const first = cycle();
-  for (let i = 0; i <= samples; i++) {
-    const travel = i / samples * L.length;
-    robot.pose(travel, 0);
-    let stance = 0;
-    for (const leg of robot.legs) {
-      const foot = leg.shoe.position;
-      const z = foot.z + travel;
-      const error = foot.y - ground.height(foot.x, z);
-      low = Math.min(low, error);
-      if (leg.stance) {
-        stance++;
-        requireTrue(Math.abs(error) < 1e-7, 'Foot lost contact at sample ' + i);
-        if (previous.has(leg)) maxSlide = Math.max(maxSlide, Math.abs(previous.get(leg) - z));
-        previous.set(leg, z);
-      } else previous.delete(leg);
-      leg.shoe.localToWorld(socket.set(0, L.ankle, 0));
-      leg.shin.localToWorld(endpoint.set(L.lower, 0, 0));
-      const residual = endpoint.distanceTo(socket);
-      requireTrue(Math.abs(residual - leg.error) < 1e-7, 'Displayed joint disagrees with FormaRust');
-      maxGap = Math.max(maxGap, residual);
+  const [period, , groups, size] = read(api.model(), 4);
+  check(groups === window.MA07.nodes.length, 'inconsistent scene graph');
+  const first = read(api.frame_at(0, 0), size);
+  const last = read(api.frame_at(period, 0), size);
+  check(first.every((v, i) => Math.abs(v - last[i]) < 1e-10), 'loop seam');
+  let pulses = 0, on = false;
+  for (let i = 0; i < 960; i++) {
+    const t = i * period / 960;
+    const row = read(api.miner_tour(t), 10);
+    const pose = read(api.frame_at(t, 0), size);
+    check(pose[size - 1] > api.sample_height(0, row[0]), 'underground flight');
+    check(row[8] > 0 && row[8] < 744, 'lift out of range');
+    if (row[5]) {
+      if (!on) pulses++;
+      check(row[7] < 1e-10, 'moving during extraction');
     }
-    minStance = Math.min(minStance, stance);
+    on = !!row[5];
   }
-  const last = cycle();
-  const seam = Math.max(...first.map((v, i) => Math.abs(v - last[i])));
-  requireTrue(seam < 1e-7, 'Pose discontinuity at terrain wrap');
-  requireTrue(minStance >= 3, 'Insufficient planted feet');
-  requireTrue(low > -1e-7, 'Foot center below the terrain');
-  // forma-core/src/ik.rs declares convergence at 0.0005 meters.
-  requireTrue(maxGap <= .0005, 'Outside the FormaRust IK convergence bound');
-  requireTrue(maxSlide < 1e-7, 'Stance foot slid');
-  report.textContent = [
-    'PASS — ' + samples + ' steps sampled across ' + L.length / L.step + ' strides plus the wrap point',
-    'Fewest planted feet     ' + minStance,
-    'Largest ankle gap       ' + maxGap,
-    'Largest stance slip     ' + maxSlide,
-    'Lowest foot center      ' + low,
-    'Largest wrap difference ' + seam
-  ].join('\n');
-  console.log(report.textContent);
+  check(pulses === 4, 'missing showcase stop');
+  let state;
+  function reset(level = 0) { state = read(api.miner_start(level), 52); }
+  function fly(steps, flags = 0, x = 0, z = 0, wx = 0, wz = 0, dt = .1) {
+    for (let i = 0; i < steps; i++) {
+      state = read(api.miner_update(dt, x, z, 0, 0, flags, wx, wz), 52);
+      const pose = read(api.miner_pose(), size);
+      check(Math.abs(pose[1] - state[30]) < 1e-10, 'flight and display altitude differ');
+      check(!state[44], 'mission lost ' + state[44]);
+    }
+  }
+  reset();
+  const start = state[30];
+  fly(10, 4);
+  check(Math.abs(state[30] - start + .81) < 1e-9 && Math.abs(state[31] + 1.62) < 1e-9,
+    'one second of free fall');
+  reset();
+  fly(5, 0, 1);
+  const velocity = state[32], fuel = state[34];
+  fly(10);
+  check(velocity > 1 && velocity === state[32], 'inertial coast');
+  check(state[30] === start && state[34] < fuel, 'powered altitude hold');
+  const stop = state[0] + state[46];
+  fly(10, 2);
+  check(state[48] < 1e-8 && Math.abs(stop - state[0]) < .001, 'retro burn');
+  const fixed = state;
+  reset();
+  fly(30, 0, 1, 0, 0, 0, 1 / 60);
+  fly(60, 0, 0, 0, 0, 0, 1 / 60);
+  fly(60, 2, 0, 0, 0, 0, 1 / 60);
+  check(fixed.every((v, i) => Math.abs(v - state[i]) < 1e-9), 'update-rate independence');
+  const results = [];
+  for (let level = 0; level < 3; level++) {
+    reset(level);
+    for (let n = 0; n < 4; n++) {
+      const site = state[5], index = 18 + site * 3, range = site === 3 ? 5.2 : 4.65;
+      const goal = [0, 1].map(axis => state[index + axis] -
+        (state[index + axis] - state[axis]) * range / state[6]);
+      fly(75, 8, 0, 0, ...goal);
+      if (site !== 3) fly(16, 1);
+    }
+    check(state[4] === 3 && state[10] && state[34] > 0, 'delivery in sector ' + (level + 1));
+    results.push('Sector ' + (level + 1) + ' delivered with ' + (state[34] * 100).toFixed(1) + '% fuel left');
+  }
+  report.textContent = ['PASS — 960 showcase samples, four stops and a continuous loop',
+    'PASS — free fall, hover, coast, braking and update-rate independence', ...results].join('\n');
 </script>
 </html>
