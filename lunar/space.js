@@ -139,11 +139,15 @@
     const next=random(4524);
     const stars=new T.Group();
     scene.add(stars);
+    const skyLayers=[];
     for (const [size,count] of [[.86,25400],[1.64,3900],[2.5,499]]) {
-      const vertices=[],colors=[];
+      const vertices=[],sphere=[],colors=[];
       for(let i=0;i<count;i++) {
         const a=next()*tau, el=(next()-.5)*2.8, r=cos(el)*361;
         vertices.push(r*sin(a),361*sin(el),r*cos(a));
+        // Equal solid angles keep the polar caps populated during vertical flight.
+        const y=el/1.4, radius=361*Math.sqrt(1-y*y);
+        sphere.push(radius*sin(a),361*y,radius*cos(a));
         const v=next()**3*.76+.074;
         colors.push(v*(next()*.61+.47),v*(.72+next()*.31),v);
       }
@@ -152,17 +156,27 @@
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       const points=new T.Points(g,new T.PointsMaterial({size,vertexColors:true,sizeAttenuation:false,
         fog:false,toneMapped:false,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+      skyLayers.push({g,showcase:g.attributes.position,flight:new T.Float32BufferAttribute(sphere,3)});
       points.renderOrder=-8; stars.add(points);
     }
     const planet=new T.Sprite(new T.SpriteMaterial({map:giant(),fog:false,toneMapped:false,depthWrite:false}));
     planet.renderOrder=-7;
     scene.add(planet);
+    const north = new T.Vector3(), inverse = scene.quaternion.clone();
+    let flying=false;
     return (cam,game,mobile)=>{
+      if(flying!==game){
+        for(const layer of skyLayers)layer.g.setAttribute('position',game?layer.flight:layer.showcase);
+        flying=game;
+      }
       dome.position.copy(cam.position);
       stars.position.copy(cam.position);
       const az=game ? .535 : .416+.314*(1-.33*mobile);
       const el=game ? .29 : .001+.179*mobile;
       planet.position.set(-sin(az)*cos(el),sin(el),-cos(az)*cos(el)).multiplyScalar(268).add(cam.position);
+      // A billboard otherwise stays upright when the pilot rolls.
+      north.set(0,1,0).applyQuaternion(inverse.copy(cam.quaternion).invert());
+      planet.material.rotation = game ? Math.atan2(-north.x,north.y) : 0;
       planet.scale.setScalar(game ? 235 : 127+mobile*45);
     };
   }

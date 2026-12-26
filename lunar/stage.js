@@ -49,13 +49,14 @@
 
       drone.pose(travel, split, game, tour);
       mine.draw(game, !split && !detail ? tour : null, game ? game.elapsed : travel);
+      drone.hull.frame.visible = !game || !game.optics;
       if (game) {
-        const [tx,ty,back,rise] = game.lens;
+        const [tx,ty,back,rise,side] = game.lens;
         camera.clearViewOffset();
         camera.aspect=tx/ty;
         camera.fov=360/PI*Math.atan(ty);
-        camera.position.set(-back*sin(game.heading),rise,back*cos(game.heading));
-        camera.lookAt(0,rise,0);
+        camera.quaternion.copy(game.attitude);
+        camera.position.set(side,rise,back).applyQuaternion(camera.quaternion);
         camera.updateProjectionMatrix();
         background(camera,true,0);
         renderer.render(scene,camera);

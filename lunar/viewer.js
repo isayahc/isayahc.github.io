@@ -146,7 +146,7 @@
       if (game) {
         const prior = state.game;
         state.game = game;
-        if (redraw || !prior || (miner.open() && (game.started || prior.target !== game.target))) {
+        if (redraw || !prior || (miner.open() && (game.started || prior.optics !== game.optics || prior.target !== game.target))) {
           stage.draw(state);
           redraw = false;
         }

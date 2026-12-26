@@ -1,26 +1,33 @@
 # MA-07 · Space Miner
 
-The portfolio opens on a 48-second loop. The MA-07 fires on six passing asteroids and draws the fragments into its cargo bay. Drag to inspect it, or select **Play Space Miner** to take control. The game starts its clock on the first control input. Sound is optional. The showcase and the game both have a fullscreen button.
+The homepage shows a 48-second inspection loop. **Play Space Miner** switches to free flight. Choose any direction and stay in the same world until you restart, lose the drone or leave the game. There are no checkpoints or automatic course corrections. Sound is optional. Both the showcase and game support fullscreen.
 
-## Flying and mining
+## First flight
+
+Point at the first gold rock and hold Fire until it breaks. Give the drone a short forward burn, release thrust and coast toward the ore. Hold Tractor within 16 m. Brake before you overshoot or turn around and fly back. A piece counts when it reaches the cargo bay.
+
+To feel how the controls work, thrust sideways, release the key, then turn to face the other way. The view turns with the drone. Its velocity stays fixed in space until thrust or a collision changes it.
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Aim and fire | Click an asteroid or hold and drag | Tap a rock or hold and drag |
-| Fire with aim assist | Hold Space | Hold Fire |
-| Recover ore within 46 m | Hold Shift | Hold Tractor |
-| Thrust and strafe | W A S D | Drag the stick |
-| Turn left and right | Q E or left and right arrows | Curved arrows |
-| Move up and down | R F | Vertical arrows |
+| Turn or pitch | Move the mouse or use the arrow keys | Drag across the sky |
+| Roll | Q and E | Curved arrows |
+| Thrust and strafe | W A S D | Drag the left stick |
+| Rise or descend | R and F | Vertical arrows |
 | Brake | X | Brake |
-| Pause or resume | P or Escape | Pause or Resume |
-| Return to the showcase | Exit | Exit |
+| Fire on the sight | Hold the left mouse button or Space | Hold Fire |
+| Attract nearby ore | Shift or right mouse button | Tractor |
+| Switch between the chase and nose cameras | V | Camera button |
+| Capture or release the mouse | M | — |
+| Fullscreen | G or fullscreen button | Fullscreen button |
+| Pause | Escape or P | Pause button |
 
-Fire until the rock breaks. Gold, cyan and violet veins yield four, five and six ore fragments respectively. **Only ore that reaches the drone counts.** Steer within 8 m of a piece for automatic recovery, or use the tractor to bring it in from farther away. Loose pieces drift for 32 seconds. The radar marks them in cyan and shows a 46 m collection radius.
+On desktop, clicking Play requests mouse capture. With the cursor free, drag to turn and click a rock to fire at it. Touch also supports tapping a rock. The laser has a 94 m reach. Aiming into open space produces a miss. Excessive heat disables the laser until it cools.
 
-Fire in bursts to manage heat. At full heat the laser shuts down until it cools. Releasing thrust lets the drone coast. Turning and braking consume propellant. Four hull hits or an empty tank end the run.
+The small ring with wings marks the direction of motion. It turns amber when flying backward. The radar shows rocks, cyan ore, a line for velocity, a 16 m tractor radius and a white square marking launch. Vertical stems distinguish rocks above and below the flight plane. A diamond points toward the nearest fragment, including when it is behind you.
 
-The three timed sectors ask for 12, 18 and 26 ore. **Play endless** is available from Pause or after the last sector. New arrivals get faster as cargo increases. The browser stores sector times and the best completed endless haul locally when storage is available.
+Gold, cyan and violet veins yield four, five and six pieces respectively. Loose ore drifts for 90 seconds. The intake attracts pieces automatically within 5.5 m. Four damaging impacts or an empty tank end the run. To try a timed challenge, pause and select **Play sector 1**. The three sectors ask for 12, 18 and 26 ore. Free flight has no quota. Best times and free-flight hauls use local storage when available.
+
 
 ## Inspecting the drone
 
@@ -29,9 +36,10 @@ Drag to orbit. Pinch to zoom or use the wheel in fullscreen. With the canvas foc
 ## Implementation
 
 - [FormaRust's workbench](https://github.com/Mapped-Assembly/FormaRust/tree/e86690be556897795a942e702d2e8e31220e3dee/crates/forma-core) generates 29 solid designs from [cad.rs](engine/src/bin/cad.rs). The STEP files, feature trees and display meshes share source geometry. The assembly has 62 placements across 16 moving groups. [The Rust adapter](engine/src/lib.rs) builds a FormaRust `Scene`, obtains the engine lever arm from a scene transform and supplies the poses for inspection and flight.
-- [The flight model](engine/src/mining.rs) uses a custom Rust integrator compiled to WebAssembly. It models translation on three axes and powered yaw at 120 fixed steps per simulated second. Pitch and roll are stabilized. The local inertial model omits orbital gravity, atmospheric drag and long-range orbital dynamics. The game uses simplified collisions and fictional laser and tractor systems. It does not run MuJoCo.
-- Dry mass is 158 kg. The drone starts with 22 kg of propellant. Each piece of cargo adds 1.5 kg. Each jet channel supplies up to 240 N. The model uses an effective exhaust velocity of 2,100 m/s. These are gameplay assumptions. The CAD model is conceptual and has no flight qualification.
-- Rust owns target selection, hits, drifting bodies, the cargo ledger and mission outcomes. A manual shot tests the chase camera's sight line against the moving asteroids. Assisted fire favors visible targets near the center of the frame. [miner.js](miner.js) sends controls and projection parameters to Rust and reads a packed numeric snapshot for the instruments.
+- [The flight model](engine/src/mining.rs) advances in Rust at 120 fixed steps per simulated second. [The attitude controller](engine/src/attitude.rs) integrates a unit quaternion. It handles yaw, pitch and roll without a pitch limit or automatic leveling. Releasing rotation commands stops the turn using control jets. Translational velocity remains in the local inertial frame. X commands thrust against that velocity. This is a custom WebAssembly simulation with simplified jet torques and spherical collision bodies. It omits long-range orbital gravity and does not use MuJoCo.
+- [The asteroid field](engine/src/belt.rs) contains a launch area and two interleaved drifting grids. The generator uses the sector and absolute cell address. Moving the loaded region reconstructs the original trajectory at the current time. Damage to asteroids and depleted locations persist for the current run. The generator never reads the camera heading.
+- Dry mass is 158 kg. The drone starts with 22 kg of propellant and adds 1.5 kg per piece. The model allows 1,380 N of translational thrust and assumes 7,200 m/s effective exhaust velocity. These are game parameters. The CAD model is a concept without flight qualification.
+- Rust owns the world state, sight intersection tests, impacts, loose ore and cargo. [miner.js](miner.js) passes the physical controls and camera projection to Rust. The chase view accounts for side slip. The nose view looks straight down the forward axis. Both use the same flight state. The laser and tractor are fictional systems.
 - [drone.js](drone.js) renders the workbench meshes and adds markings, cables, lights and exhaust. [space.js](space.js) generates the sky. [field.js](field.js) renders the asteroids, laser, collectible fragments and debris. Decorative stone chips have no cargo value. The opening shot follows a scripted timeline. Pilot mode uses the running simulation.
 
 ## Rebuild and check
@@ -43,10 +51,10 @@ git clone https://github.com/Mapped-Assembly/FormaRust.git ../FormaRust
 git -C ../FormaRust checkout --detach e86690be556897795a942e702d2e8e31220e3dee
 rustup target add wasm32-unknown-unknown
 python3 lunar/engine/build.py
-python3 lunar/export.py MA-07-Asteroid-Miner.html
+python3 lunar/export.py MA-07-Free-Flight.html
 ```
 
-The build regenerates `lunar/engine/src/inventory.json`, `lunar/ma07.js` and `lunar/engine/target/MA-07-CAD.zip`. It runs seven Rust tests. [parity.cjs](engine/parity.cjs) checks the embedded binary digest and compares 513 native inspection poses and 720 piloted frames against WebAssembly. Open [check-motion.html](check-motion.html) to test the browser module independently of WebGL. It checks the loop, aim, breakup, recovery, loaded mass, flight, timestep consistency, both screen shapes, three sectors and endless play.
+The build regenerates `lunar/engine/src/inventory.json`, `lunar/ma07.js` and `lunar/engine/target/MA-07-CAD.zip`. It runs twelve Rust tests, including a return to previously mined cells, a thrust reversal, a full pitch loop, the CAD frame orientation and all three sectors at two screen shapes. [parity.cjs](engine/parity.cjs) checks the embedded binary digest and compares 513 native inspection poses and 720 piloted frames against WebAssembly. Open [check-motion.html](check-motion.html) to test the browser module independently of WebGL. It checks the loop, manual shots, ore recovery, coasting through a half turn, braking, timestep consistency, pitch and roll, the nose camera and stationary fire at both screen shapes.
 
 To check the STEP geometry with a second kernel, use a Python installation with FreeCAD and Part available. On Linux with FreeCAD installed in `/usr/lib/freecad/lib`, run
 

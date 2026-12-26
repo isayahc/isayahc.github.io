@@ -101,7 +101,9 @@
   }
   function miningField(scene,drone) {
     const {stone,veins}=stoneMaps(), next=L.random(226), up=vector(0,1,0);
-    const forms=[13,32,51,78,107,19].map(i=>asteroid(i,11));
+    const shapes=[13,32,51,78,107,19];
+    const forms=shapes.map(i=>asteroid(i,11));
+    const lowDetail=shapes.map(i=>asteroid(i,4));
     const crust=new T.MeshStandardMaterial({map:stone,bumpMap:stone,bumpScale:.038,
       color:0xadb6c8,metalness:.16,roughness:.85,envMapIntensity:.29});
     const distant=new T.InstancedMesh(asteroid(74,2),crust,385);
@@ -115,6 +117,31 @@
       obj.updateMatrix();distant.setMatrixAt(i,obj.matrix);
     }
     scene.add(distant);
+    // Sub-meter dust is attached to space, so a sideways burn is visible even
+    // in an empty patch. Wrap individual motes beyond the fade distance.
+    const driftCount=2250;
+    const cloud=Float32Array.from({length:driftCount*3},()=>next()*78);
+    const grit=new T.BufferGeometry();
+    const positions=new T.BufferAttribute(new Float32Array(cloud.length),3);
+    const luminance=new T.BufferAttribute(new Float32Array(cloud.length),3);
+    grit.setAttribute('position',positions);
+    grit.setAttribute('color',luminance);
+    const motes=new T.Points(grit,new T.PointsMaterial({size:.073,vertexColors:true,
+      transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    motes.frustumCulled=false;
+    scene.add(motes);
+    const inverse=scene.quaternion.clone(), local=vector();
+    const wrap=n=>n-78*Math.round(n/78);
+    function parallax(row){
+      for(let j=0,i=0;j<driftCount;j++,i+=3){
+        const x=wrap(cloud[i]-row[0]), y=wrap(cloud[i+1]-row[1]), z=wrap(cloud[i+2]-row[2]);
+        const d2=x*x+y*y+z*z;
+        const b=clamp((1410-d2)/830)*clamp(d2/49)*(.11+.52*(j%19)/19);
+        positions.setXYZ(j,x,y,z);
+        luminance.setXYZ(j,b*.66,b*.83,b);
+      }
+      positions.needsUpdate=luminance.needsUpdate=true;
+    }
     const rocks=Array.from({length:L.layout[1]},(_,i)=>{
       const mat=crust.clone();
       mat.emissiveMap=veins;
@@ -236,11 +263,13 @@
         }
       }
     }
-    function rock(i,x,y,z,r,kind,spin,damage,flash){
+    function rock(i,x,y,z,r,kind,spin,damage,flash,shape=0,far=false){
       const {part,glow}=rocks[i];
       part.visible=glow.visible=true;
       part.position.set(x,y,z);part.scale.setScalar(r);
-      part.rotation.set(spin+.82*i,spin*1.41+i,spin*.37);
+      part.geometry=(far?lowDetail:forms)[shape%forms.length];
+      part.castShadow=x*x+y*y+z*z<225;
+      part.rotation.set(spin+.82*shape,spin*1.41+shape,spin*.37);
       part.material.emissive.setHex(colors[kind]);
       part.material.emissiveIntensity=1.72+damage*4.6+flash*6;
       part.material.color.setHex(0xb4bacc).lerp(tints[kind],flash*.44);
@@ -253,20 +282,35 @@
       pieces=dust=streaks=chunks=0;
       for(const r of rocks)r.glow.visible=r.part.visible=false;
       for(const p of waves)p.flash.visible=p.ring.visible=false;
+      motes.visible=!!game;
+      distant.visible=!game;
       distant.rotation.y=game?0:.081*sin(time*tau/L.length);
       intake.visible=!!game && (game.tractor || game.picked>0);
       gleam.material.size=game?3.89:2.58;
       if(game){
         intake.material.opacity=(game.tractor?.29+.09*sin(time*12):0)+.92*game.picked;
         const data=game.row;
+        parallax(data);
+        inverse.copy(game.attitude).invert();
+        const [tx,ty,back,rise,side]=game.lens;
         let n=L.layout[0];
         for(let i=0;i<rocks.length;i++,n+=10){
           if(!data[n+4])continue;
-          // Keep the chase camera clear when a boulder passes behind the drone.
-          const depth=data[n]*sin(game.heading)-data[n+2]*cos(game.heading);
-          if(depth<=-4)continue;
-          rock(i,data[n],data[n+1],data[n+2],data[n+3]*clamp(1+depth/4),data[n+6],
-            data[n+9]+time*(.087+.031*(i%5)),1-data[n+4]/data[n+5],data[n+7]/.145);
+          const r=data[n+3],shape=data[n+8];
+          local.fromArray(data,n).applyQuaternion(inverse);
+          const depth=-local.z;
+          if(depth < -r-5)continue;
+          const margin=r*2.8;
+          if(Math.abs(local.x-side)>tx*(depth+back)+margin ||
+             Math.abs(local.y-rise)>ty*(depth+back)+margin)continue;
+          // Only fade bodies in the chase camera's path, never the whole rear hemisphere.
+          let size=clamp((110-local.length())/12);
+          if(!game.optics && depth<0 && local.x**2+local.y**2<(r+3.2)**2){
+            size*=clamp(1+depth/(r+2.5));
+          }
+          if(size<.001)continue;
+          rock(i,data[n],data[n+1],data[n+2],r*size,data[n+6],
+            data[n+9]+time*(.048+.022*(shape%5)),1-data[n+4]/data[n+5],data[n+7]/.145,shape,depth>58 && depth>r*10);
         }
         for(let i=0;i<L.layout[2];i++,n+=6){
           if(data[n+3]<=0)continue;
@@ -277,7 +321,7 @@
         }
         const active=game.pulse>.019;
         aim.fromArray(data,active?28:24);
-        fire(aim,active,2.68);
+        fire(aim,active,game.optics?.84:2.68);
       } else if(tour){
         const [,t,x,z,kind,age]=tour;
         const y=2.158+.16*sin(t*.98);

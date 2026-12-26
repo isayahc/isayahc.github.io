@@ -402,14 +402,15 @@
       }));
       bell.add(spill);
       spill.position.y = -1.28;
-      jets.push((lift, fx, left, right) => {
+      jets.push((lift, fx, left, right, yaw, pitch, roll) => {
+        lift += 220 * (pitch*z + roll*x);
         spill.visible = lift > 1;
         spill.scale.setScalar(1.36 + lift / 610);
         spill.material.opacity = Math.min(.86, lift / 530);
         main(lift / 480, 2.56);
         dorsal(-lift / 480, 1.57);
         lateral(-x * fx / 480, 2.79);
-        longitudinal(-z * (x < 0 ? left : right) / 240, 3.17);
+        longitudinal(-z * ((x < 0 ? left : right) / 240 + yaw*x), 3.17);
       });
     }
     const status = { speed: 0, range: 0, shots: 0 };
@@ -429,7 +430,8 @@
       }
       const enabled = Math.max(0, 1 - 4 * split);
       const power = game ? game.jets : [tour[8], 0, -tour[9] * 12, tour[9] * 12];
-      for (const fire of jets) fire(...power.map(value => value * enabled));
+      const torque = game ? game.row.subarray(52,55) : [0,0,0];
+      for (const fire of jets) fire(...power.map(value => value * enabled), ...torque);
     }
     cache.clear();
     return { pose, hull, status };

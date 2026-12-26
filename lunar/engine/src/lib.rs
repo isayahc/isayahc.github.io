@@ -1,11 +1,10 @@
 //! MA-07 flight and inspection. One FormaRust scene for native export and WASM.
+mod attitude;
+mod belt;
 mod mining;
 use forma_core::{AssetReference, Coordinates, Error, Instance, Scene, Transform, SCHEMA_VERSION};
 pub use mining::{Game, Input};
-use std::{
-    cell::RefCell,
-    f64::consts::{PI, TAU},
-};
+use std::{cell::RefCell, f64::consts::TAU};
 const LENGTH: f64 = 48.;
 type Point = [f64; 3];
 const BODY: [&str; 8] = [
@@ -132,7 +131,7 @@ impl Default for Drone {
             mission: Game::new(0),
             station: tour(0.),
         };
-        d.pose([0.; 3], 0., 0., 0.).expect("invalid assembly");
+        d.pose([0.; 3], ZERO, 0., 0.).expect("invalid assembly");
         // Recover the actual force lever from the workbench assembly.
         let p = d.scene.world_point("engine-1", ZERO).unwrap();
         d.mission.lever = p[0].abs();
@@ -142,10 +141,16 @@ impl Default for Drone {
 }
 
 impl Drone {
-    fn pose(&mut self, center: Point, yaw: f64, gimbal: f64, split: f64) -> Result<(), Error> {
+    fn pose(
+        &mut self,
+        center: Point,
+        rotation: Point,
+        gimbal: f64,
+        split: f64,
+    ) -> Result<(), Error> {
         let items = &mut self.scene.instances;
         let poses = [
-            transform(center, [0., yaw, 0.]),
+            transform(center, rotation),
             transform([0., 0.488 + 0.56 * split, 0.], ZERO),
             transform([0., 0.772 + 1.09 * split, 0.], ZERO),
             transform([0., -0.006, 1.19 + 1.42 * split], ZERO),
@@ -203,15 +208,14 @@ impl Drone {
         let yaw = 0.09 * (t * TAU / 8.).sin();
         let track = ((clock + 2.) / 1.55).clamp(0., 1.) * ((5.7 - clock) / 1.55).clamp(0., 1.);
         let gimbal = (x.atan2(aim - 0.19) - yaw) * track * (1. - split);
-        self.pose([0., h + 0.25 * split, z], yaw, gimbal, split)
+        self.pose([0., h + 0.25 * split, z], [0., yaw, 0.], gimbal, split)
     }
 
     pub fn pilot_pose(&mut self) -> Result<(), Error> {
         let g = &self.mission;
-        let yaw = PI - g.angle;
-        let [x, _, z] = g.aim;
-        let local = (x - 0.19 * yaw.sin()).atan2(z - 0.19 * yaw.cos()) - yaw;
-        self.pose(g.p, yaw, local, 0.)?;
+        let [x, _, f] = g.attitude.local(g.aim);
+        let local = (-x).atan2(f - 0.19);
+        self.pose(g.p, g.attitude.frame_angles(), local, 0.)?;
         // The render frame follows the vehicle on all three axes.
         self.data[1] = 0.;
         self.data[OUTPUT - 3] -= self.mission.p[1];
@@ -277,19 +281,30 @@ pub extern "C" fn miner_update(
     ty: f64,
     setback: f64,
     rise: f64,
+    pitch: f64,
+    roll: f64,
+    look_x: f64,
+    look_y: f64,
+    side: f64,
 ) -> *const f64 {
-    if ![dt, right, forward, up, yaw, x, y, tx, ty, setback, rise]
-        .into_iter()
-        .all(f64::is_finite)
+    if ![
+        dt, right, forward, up, yaw, x, y, tx, ty, setback, rise, pitch, roll, look_x, look_y, side,
+    ]
+    .into_iter()
+    .all(f64::is_finite)
         || tx <= 0.
         || ty <= 0.
-        || setback <= 0.
+        || setback < 0.
     {
         return std::ptr::null();
     }
     let input = Input {
         thrust: [right, up, forward].map(|n| n.clamp(-1., 1.)),
         yaw: yaw.clamp(-1., 1.),
+        pitch: pitch.clamp(-1., 1.),
+        roll: roll.clamp(-1., 1.),
+        look: [look_x, look_y],
+        side,
         fire: flags & 1 != 0,
         brake: flags & 2 != 0,
         tractor: flags & 4 != 0,
@@ -311,4 +326,35 @@ static MODEL: [f64; 8] = [
 #[no_mangle]
 pub extern "C" fn model() -> *const f64 {
     MODEL.as_ptr()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mounted_frame_matches_pilot_forward_and_up_at_every_attitude() {
+        let mut drone = Drone::default();
+        drone.start(3);
+        for i in 0..300 {
+            drone.pilot(
+                1. / 60.,
+                Input {
+                    yaw: if i < 90 { 1. } else { -0.36 },
+                    roll: if i < 90 { 0. } else { 0.77 },
+                    pitch: if i < 90 { 0. } else { 1. },
+                    thrust: if i < 20 { [0.3, 0., 0.] } else { ZERO },
+                    ..Input::default()
+                },
+            );
+            drone.pilot_pose().unwrap();
+            for axis in [[0., 0., 1.], [0., 1., 0.]] {
+                let mounted = drone.scene.world_point("frame", axis).unwrap();
+                let expected = drone.mission.attitude.world(axis);
+                for j in 0..3 {
+                    assert!((mounted[j] - drone.mission.p[j] - expected[j]).abs() < 1e-8);
+                }
+            }
+        }
+    }
 }

@@ -35,9 +35,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             190..=246 => Input {
                 thrust: [0.1, 0.3, 1.],
                 yaw: 0.45,
+                pitch: 0.33,
+                roll: -0.5,
                 ..Input::default()
             },
-            247..=290 => Input::default(),
+            247 => Input {
+                look: [-0.36, 0.78],
+                ..Input::default()
+            },
+            248..=290 => Input::default(),
             291..=371 => Input {
                 brake: true,
                 ..Input::default()
@@ -68,6 +74,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ty,
             d,
             h,
+            input.pitch,
+            input.roll,
+            input.look[0],
+            input.look[1],
+            input.side,
         ];
         r.pilot(args[0], input);
         r.pilot_pose()?;

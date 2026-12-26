@@ -27,15 +27,15 @@ assert.ok(worst < 1e-8);
 console.log('Native and browser inspection frames', 513, 'maximum difference', worst);
 const flight = fs.readFileSync('target/drone/flight.bin');
 const series = new Float64Array(flight.buffer, flight.byteOffset, flight.byteLength / 8);
-const width = 12 + rows + size;
+const width = 17 + rows + size;
 assert.equal(series.length, 720 * width);
 api.miner_start(0);
 worst = 0;
 for (let i = 0; i < series.length; i += width) {
-  const telemetry = read(api.miner_update(...series.subarray(i, i + 12)), rows);
+  const telemetry = read(api.miner_update(...series.subarray(i, i + 17)), rows);
   assert.equal(telemetry[16], 0, 'Unexpected flight loss');
   const row = [...telemetry, ...read(api.miner_pose(), size)];
-  row.forEach((value, j) => { worst = Math.max(worst, Math.abs(value - series[i + 12 + j])); });
+  row.forEach((value, j) => { worst = Math.max(worst, Math.abs(value - series[i + 17 + j])); });
 }
 assert.ok(worst < 1e-8);
 console.log('Native and browser pilot frames', 720, 'maximum difference', worst);

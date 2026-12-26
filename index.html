@@ -105,10 +105,10 @@
         <div class="flight-bar">
           <div class="run-name">
             <div><span class="flight-live"></span>Space Miner <span class="flight-sector"></span></div>
-            <strong id="flight-objective">Collect 12 ore</strong>
+            <strong id="flight-objective">0 ore</strong>
             <div class="cargo-line">
               <div id="flight-cargo" role="progressbar" aria-label="Ore collected" aria-valuenow="0" aria-valuemax="12"><i></i></div>
-              <span id="ore-count">0/12</span>
+              <span id="ore-count">0 mined</span>
               <span class="flight-clock">00:00.0</span>
             </div>
             <div class="readout">
@@ -118,6 +118,12 @@
             </div>
           </div>
           <div class="flight-keys">
+            <button type="button" id="look-miner" aria-label="Steer with mouse (M)" title="Steer with mouse (M)" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7m-7 0h14"/></svg>
+            </button>
+            <button type="button" id="view-miner" aria-label="Nose camera (V)" title="Nose camera (V)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
             <button type="button" id="game-sound" aria-label="Sound" title="Sound" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="muted-path" d="m17 10 5 5m0-5-5 5"/><path class="sound-path" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg>
             </button>
@@ -133,8 +139,12 @@
             </button>
           </div>
         </div>
-        <canvas id="radar" width="288" height="288" aria-label="Radar. Asteroids are circles, loose ore is bright and the drone points up."></canvas>
+        <div id="mouse-tips"><kbd>V</kbd> Camera <kbd>M</kbd> Cursor <kbd>Esc</kbd> Pause</div>
+        <canvas id="radar" width="288" height="288" aria-label="Radar. Asteroids are circles, loose ore is bright and the drone points up and the square marks launch."></canvas>
         <div id="damage" aria-hidden="true"></div>
+        <div id="launch-guide" hidden></div>
+        <div id="velocity-vector" aria-label="Direction of travel" hidden><i></i></div>
+        <div id="ore-guide" hidden><i></i><span></span></div>
         <div id="sight" aria-hidden="true"><i></i></div>
         <div id="lock" hidden aria-hidden="true"><div class="lock-tag"><i></i><span></span></div></div>
         <div id="pickup" aria-hidden="true"></div>
@@ -145,14 +155,17 @@
             <i></i>
           </div>
           <div id="mining-help">
-            <span class="keyboard-help"><kbd>WASD</kbd> Thrust <kbd>Q E</kbd> Turn <kbd>R F</kbd> Vertical <kbd>X</kbd> Brake</span>
+            <span class="keyboard-help">
+              <span><kbd>WASD</kbd> Thrust <kbd>Q E</kbd> Roll <kbd>R F</kbd> Vertical <kbd>X</kbd> Brake</span>
+              <span class="steering-help"><span id="input-label">Drag to steer</span> or arrow keys <kbd>V</kbd> Camera <kbd>G</kbd> Fullscreen</span>
+            </span>
             <span class="touch-help">Drag to thrust</span>
           </div>
           <div class="flight-commands">
-            <button type="button" data-held="KeyQ" aria-label="Turn left">↶</button>
+            <button type="button" data-held="KeyQ" aria-label="Roll left">↶</button>
             <button type="button" data-held="KeyR" aria-label="Thrust up">↑</button>
             <button type="button" data-held="KeyF" aria-label="Thrust down">↓</button>
-            <button type="button" data-held="KeyE" aria-label="Turn right">↷</button>
+            <button type="button" data-held="KeyE" aria-label="Roll right">↷</button>
             <button type="button" data-held="KeyX">Brake</button>
           </div>
           <div class="weapons">
@@ -160,7 +173,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4zm0 4h5m6 0h5"/></svg>
               <span>Tractor</span><kbd>Shift</kbd>
             </button>
-            <button type="button" id="extract" data-held="Space" aria-label="Hold for assisted fire">
+            <button type="button" id="extract" data-held="Space" aria-label="Fire along sight">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg>
               <span>Fire</span><kbd>Space</kbd>
             </button>
@@ -177,7 +190,7 @@
               <button type="button" id="reset-miner">Restart</button>
             </div>
             <div class="run-links">
-              <button type="button" id="loop-miner">Play endless</button>
+              <button type="button" id="loop-miner">Free flight</button>
               <button type="button" id="back-miner">← Portfolio</button>
             </div>
           </section>

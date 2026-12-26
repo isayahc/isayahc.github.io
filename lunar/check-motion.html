@@ -37,43 +37,57 @@
   }
   check(pulses === 30, 'missing showcase pulse');
   let state;
-  const desktop = [.78, .487, 13.65, 3.257];
-  const portrait = [.398, .861, 12.85, 3.87];
-  function reset(level = 0) { state = read(api.miner_start(level), rows); }
-  function fly(steps, flags = 0, forward = 0, dt = .1, lens = desktop) {
-    for (let i = 0; i < steps; i++) {
-      state = read(api.miner_update(dt, 0, forward, 0, 0, flags, 0, 0, ...lens), rows);
+  const desktop = [.78,.5,13.6,3.196], portrait = [.406,.881,12.76,3.78];
+  function reset(level = 3) { state = read(api.miner_start(level),rows); }
+  function fly(steps, control = {}) {
+    const {dt=.1, right=0, forward=0, up=0, yaw=0, pitch=0, roll=0, turn=[0,0],
+      flags=0, cursor=[0,0], lens=desktop, side=0} = control;
+    for (let i=0; i<steps; i++) {
+      state = read(api.miner_update(dt,right,forward,up,yaw,flags,...cursor,...lens,
+        pitch,roll,...(i ? [0,0] : turn),side),rows);
     }
-    read(api.miner_pose(), size);
+    read(api.miner_pose(),size);
   }
   reset();
   fly(5);
-  check(!state[14] && !state[10], 'clock started before input');
-  fly(8, 9);
-  check(state[13] === 1 && !state[12] && state[35] === 4, 'manual aim and breakup');
-  fly(20, 4);
-  check(state[12] === 4 && !state[35] && state[38] === 186, 'tractor or loaded mass');
+  check(!state[14] && !state[10] && !state[11], 'free flight waits for input');
+  fly(8,{flags:9});
+  check(state[13]===1 && !state[12] && state[35]===4,'manual aim and breakup');
+  fly(10,{flags:4});
+  check(!state[12] && state[36]>state[50], 'tractor range');
+  fly(14,{forward:1, flags:4});
+  fly(19,{flags:6});
+  check(state[12]===4 && !state[35] && state[38]>185, 'fly to the ore and collect');
   reset();
-  fly(10, 0, 1);
+  fly(8,{forward:1});
   const boost = state.slice();
-  fly(10);
-  check(state[7] > 2 && state[7] === boost[7] && state[8] === boost[8], 'coast');
-  fly(13, 2);
-  check(state[7] < 1e-7 && state[8] < boost[8], 'powered brake');
+  fly(16,{turn:[Math.PI,0]});
+  check(state[49]<-6 && state[7]===boost[7] && state[6]===boost[6], 'inertial half turn');
+  fly(12,{flags:2});
+  check(state[7]<1e-7 && state[8]<boost[8], 'powered brake');
   reset();
-  fly(60, 0, 1, 1/60);
-  check(boost.every((x,i) => Math.abs(x - state[i]) < 1e-9), 'update rate changed the trajectory');
-  for (const lens of [desktop, portrait]) {
-    for (let level = 0; level < 3; level++) {
+  fly(48,{forward:1,dt:1/60});
+  check(boost.every((x,i)=>Math.abs(x-state[i])<1e-9), 'frame rate changed the trajectory');
+  for (const lens of [desktop,portrait]) {
+    for (let level=0;level<3;level++) {
       reset(level);
-      fly(360, 5, 0, .1, lens);
-      check(state[15] && !state[16] && state[12] === state[11], 'sector ' + (level+1));
+      fly(120,{flags:5,lens});
+      check(!state[15] && state[12]<4,'parked weapons won sector '+(level+1));
     }
   }
-  reset(3);
-  fly(240, 5);
-  check(!state[11] && !state[15] && state[12] > 26, 'endless mode');
-  report.textContent = 'PASS — 30 showcase pulses, manual aim, debris, cargo mass, inertial flight, ' +
-    'braking, update rate, 3 sectors × 2 screen shapes and endless mode.';
+  reset();
+  fly(9,{pitch:1,roll:.7,yaw:.2});
+  fly(10);
+  const q=state.slice(40,44);
+  check(Math.abs(Math.hypot(...q)-1)<1e-10 && Math.abs(q[0])>.2 && Math.abs(q[2])>.2,
+    'pitch / roll commands');
+  fly(10);
+  check(q.every((v,i)=>Math.abs(v-state[40+i])<1e-8), 'uncommanded leveling');
+  reset();
+  fly(8,{flags:1,lens:[.82,.59,0,0]});
+  check(state[13]===1,'nose camera sight');
+  report.textContent='PASS — showcase, free flight, sight, breakup, tractor range, cargo mass, ' +
+    'coasting half turn, powered brake, frame rate, pitch and roll, nose camera, ' +
+    'three sector starts at both aspect ratios.';
 </script>
 </html>

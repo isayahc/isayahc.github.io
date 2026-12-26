@@ -1,17 +1,23 @@
 //! A local inertial frame in the asteroid belt. The browser supplies controls and
 //! the chase camera's frustum. All target selection, impacts and cargo are here.
-use super::{Point, POD_X, TAU, ZERO};
+use super::{
+    attitude::Attitude,
+    belt::{Belt, Rock, COUNT as ROCKS, VIEW},
+    Point, POD_X, ZERO,
+};
 
 const DT: f64 = 1. / 120.;
-const JET: f64 = 240.;
+const JET: f64 = 690.;
+const EXHAUST: f64 = 7200.;
 const TANK: f64 = 22.;
 const DRY: f64 = 158.;
-const RANGE: f64 = 46.;
+const RANGE: f64 = 16.;
+const LASER: f64 = 94.;
 const QUOTAS: [u32; 4] = [12, 18, 26, 0]; // The last mode has no cargo limit.
-const ROCKS: usize = 18;
+
 const ORE: usize = 80;
 const BURSTS: usize = 12;
-pub const LAYOUT: [usize; 4] = [40, ROCKS, ORE, BURSTS];
+pub const LAYOUT: [usize; 4] = [55, ROCKS, ORE, BURSTS];
 pub const ROW: usize = LAYOUT[0] + 10 * ROCKS + 6 * (ORE + BURSTS);
 fn sub(a: Point, b: Point) -> Point {
     std::array::from_fn(|i| a[i] - b[i])
@@ -39,10 +45,14 @@ pub struct Input {
     /// Screen right, vertical, forward.
     pub thrust: Point,
     pub yaw: f64,
+    pub pitch: f64,
+    pub roll: f64,
+    pub look: [f64; 2],
+    pub side: f64,
     pub fire: bool,
     pub brake: bool,
     pub tractor: bool,
-    /// Normalized display coordinates, or center-priority targeting.
+    /// Normalized display coordinates. The default shot follows the sight.
     pub cursor: Option<[f64; 2]>,
     /// Half-angle tangents, camera setback and camera rise.
     pub lens: [f64; 4],
@@ -52,6 +62,10 @@ impl Default for Input {
         Self {
             thrust: ZERO,
             yaw: 0.,
+            pitch: 0.,
+            roll: 0.,
+            look: [0., 0.],
+            side: 0.,
             fire: false,
             brake: false,
             tractor: false,
@@ -61,18 +75,6 @@ impl Default for Input {
     }
 }
 
-#[derive(Clone, Copy, Default)]
-struct Rock {
-    p: Point,
-    v: Point,
-    r: f64,
-    hp: u8,
-    max_hp: u8,
-    kind: u8,
-    flash: f64,
-    life: f64,
-    spin: f64,
-}
 #[derive(Clone, Copy, Default)]
 struct Drop {
     p: Point,
@@ -91,8 +93,8 @@ struct Burst {
 pub struct Game {
     pub p: Point,
     v: Point,
-    pub angle: f64,
-    spin: f64,
+    pub attitude: Attitude,
+    belt: Belt,
     pub lever: f64,
     jets: [f64; 4],
     fuel: f64,
@@ -116,11 +118,11 @@ pub struct Game {
     impact: Point,
     shots: u32,
     picked: f64,
-    rocks: [Rock; ROCKS],
+    rocks: Vec<Rock>,
     drops: [Drop; ORE],
     bursts: [Burst; BURSTS],
     next_burst: usize,
-    pub values: [f64; ROW],
+    pub values: Vec<f64>,
 }
 impl Game {
     pub fn new(level: usize) -> Self {
@@ -128,8 +130,8 @@ impl Game {
         let mut game = Self {
             p: ZERO,
             v: ZERO,
-            angle: 0.,
-            spin: 0.,
+            attitude: Attitude::default(),
+            belt: Belt::default(),
             lever: POD_X,
             jets: [0.; 4],
             fuel: TANK,
@@ -153,15 +155,13 @@ impl Game {
             impact: ZERO,
             shots: 0,
             picked: 0.,
-            rocks: [Rock::default(); ROCKS],
+            rocks: vec![Rock::default(); ROCKS],
             drops: [Drop::default(); ORE],
             bursts: [Burst::default(); BURSTS],
             next_burst: 0,
-            values: [0.; ROW],
+            values: vec![0.; ROW],
         };
-        for i in 0..ROCKS {
-            game.spawn(i, true);
-        }
+        game.belt.sync(&mut game.rocks, ZERO, 0., level);
         game.acquire(Input::default());
         game
     }
@@ -172,184 +172,74 @@ impl Game {
     fn mass(&self) -> f64 {
         DRY + self.fuel + self.cargo as f64 * 1.5
     }
-    fn world(&self, [x, y, forward]: Point) -> Point {
-        let (s, c) = self.angle.sin_cos();
-        [x * c + forward * s, y, x * s - forward * c]
+    fn world(&self, p: Point) -> Point {
+        self.attitude.world(p)
     }
-    fn local(&self, [x, y, z]: Point) -> Point {
-        let (s, c) = self.angle.sin_cos();
-        [c * x + s * z, y, s * x - c * z]
+    fn local(&self, p: Point) -> Point {
+        self.attitude.local(p)
     }
-    fn spawn(&mut self, i: usize, opening: bool) {
-        // One shot is available straight ahead. Other rocks cross at different depths.
-        let initial = [
-            [0., 2.55, 29., 4.3],
-            [-15., 5.8, 25., 4.6],
-            [13.5, 0.6, 22., 3.65],
-            [7.6, 10.1, 38., 3.7],
-            [-8., -3.8, 19., 2.15],
-            [26., 7., 35., 3.8],
-            [-25., -3.5, 32., 3.75],
-            [3.7, -6.4, 43., 3.1],
-            [-6.7, 13.6, 49., 4.6],
-        ];
-        let mut r = 2.25 + self.random() * 2.85;
-        let mut p = ZERO;
-        let mut v;
-        if opening && i < initial.len() {
-            let [x, y, z, radius] = initial[i];
-            r = radius;
-            p = [x, y, -z];
-            if self.level > 0 && i > 0 {
-                let twist = if self.level == 1 { 0.54 } else { -0.86 };
-                let (s, c) = f64::sin_cos(twist);
-                p = [c * x - s * (y - 2.6), 2.6 + s * x + c * (y - 2.6), -z];
-            }
-            v = [
-                (self.random() - 0.5) * 1.35,
-                (self.random() - 0.5) * 0.52,
-                0.35 + self.random() * 0.85,
-            ];
-            if i == 0 {
-                v = [0.21, -0.04, 0.42];
-            }
-        } else {
-            for _ in 0..16 {
-                let a = if opening {
-                    self.random() * TAU
-                } else {
-                    (self.random() - 0.5) * 1.28
-                };
-                let dist = if opening {
-                    28. + self.random() * 36.
-                } else {
-                    48. + self.random() * 26.
-                };
-                let elev = (self.random() - 0.48) * 0.42;
-                p = add(
-                    self.p,
-                    self.world([a.sin() * dist, elev * dist, a.cos() * dist]),
-                    1.,
-                );
-                if self
-                    .rocks
-                    .iter()
-                    .all(|b| b.hp == 0 || norm(sub(b.p, p)) > b.r + r + 2.)
-                {
-                    break;
-                }
-            }
-            let speed = 1.25 + self.random() * 1.5;
-            v = cap(sub(self.p, p), speed);
-            v[0] += self.random() - 0.5;
-        }
-        // In endless play new arrivals speed up with every haul.
-        let tier = if self.quota == 0 {
-            1. + (self.cargo as f64 / 45.).min(4.)
-        } else {
-            self.level as f64
-        };
-        let hp = (r * 0.85).round() as u8 + 1 + tier.min(3.) as u8;
-        let kind = ((i + self.level + self.killed as usize) % 3) as u8;
-        let spin = self.random() * TAU;
-        self.rocks[i] = Rock {
-            p,
-            v: v.map(|n| n * (1. + tier * 0.46)),
-            r,
-            hp,
-            max_hp: hp,
-            kind,
-            flash: 0.,
-            life: 0.,
-            spin,
-        };
-    }
-
-    /// The jets produce force in body axes. Differential fore/aft burns turn
-    /// the drone and consume the same finite propellant as linear manoeuvres.
+    /// Body-frame translation and attitude jets are independent. The brake
+    /// commands thrust against world velocity, even after a half turn.
     fn burn(&mut self, input: Input) {
         let mass = self.mass();
         self.braking = input.brake;
         let [right, up, forward] = if input.brake {
             cap(self.local(self.v).map(|v| -v * mass / DT), 2. * JET)
         } else {
-            cap(input.thrust, 1.).map(|v| 2. * JET * v)
+            cap(input.thrust, 1.).map(|n| n * 2. * JET)
         };
-        let inertia = mass * 1.86;
-        let rate = if input.brake { 0. } else { input.yaw * 1.95 };
-        let torque = ((rate - self.spin) * inertia * 9.).clamp(-850., 850.);
-        let left = ((forward + torque / self.lever) * 0.5).clamp(-JET, JET);
-        let right_jet = ((forward - torque / self.lever) * 0.5).clamp(-JET, JET);
-        let cost = (right.abs() + up.abs() + left.abs() + right_jet.abs()) * DT / 2100.;
+        let angular = self.attitude.step(
+            DT,
+            [input.yaw, input.pitch, input.roll],
+            input.brake,
+            mass,
+            self.lever,
+        );
+        let cost = (right.abs() + up.abs() + forward.abs() + angular) * DT / EXHAUST;
         let duty = if cost > 0. {
             (self.fuel / cost).min(1.)
         } else {
             1.
         };
         self.fuel = (self.fuel - cost).max(0.);
-        self.jets = [up, -right, right_jet, left].map(|n| n * duty);
-        let acceleration = self
-            .world([right, up, left + right_jet])
-            .map(|n| n * duty / mass);
+        self.jets = [up, -right, forward * 0.5, forward * 0.5].map(|f| f * duty * 240. / JET);
+        let acceleration = self.world([right, up, forward]).map(|f| f * duty / mass);
         self.p = add(add(self.p, self.v, DT), acceleration, 0.5 * DT * DT);
         self.v = add(self.v, acceleration, DT);
-        let alpha = (left - right_jet) * self.lever * duty / inertia;
-        self.angle = (self.angle + self.spin * DT + alpha * DT * DT * 0.5).rem_euclid(TAU);
-        self.spin += alpha * DT;
     }
-
-    /// Screen-space sight line tested against moving, three-dimensional targets.
-    /// Pointer mode permits misses. Assisted fire chooses a visible target.
+    /// Only the sight ray can trigger a hit. A small tolerance covers the
+    /// irregular silhouette of the rendered rock and fingertip placement.
     fn acquire(&mut self, input: Input) {
         let [tx, ty, back, rise] = input.lens;
-        let [x, y] = input.cursor.unwrap_or([0.; 2]);
-        let dir = cap([x * tx, y * ty, 1.], 1.);
-        let origin = [0., rise, -back];
+        let [x, y] = input.cursor.unwrap_or_default();
+        let dir = self.world(cap([x * tx, y * ty, 1.], 1.));
+        let origin = self.world([input.side, rise, -back]);
         let mut best = f64::INFINITY;
         self.target = None;
-        self.aim = self.world(add(origin, dir, 94.));
-        for (i, rock) in self.rocks.iter().enumerate() {
-            if rock.hp == 0 {
+        self.aim = add(origin, dir, LASER + back);
+        for (i, r) in self.rocks.iter().enumerate() {
+            if r.hp == 0 {
                 continue;
             }
-            let pos = sub(rock.p, self.p);
-            let local = self.local(pos);
-            let delta = sub(local, origin);
-            let depth = delta[2];
-            if local[2] < 1. || depth > 107. {
+            let pos = sub(r.p, self.p);
+            if dot(pos, pos) > (LASER + r.r).powi(2) {
                 continue;
             }
-            let into = dot(delta, dir);
-            let miss = norm(add(delta, dir, -into));
-            let fraction = miss / rock.r;
-            let rank = if input.cursor.is_some() {
-                if miss > rock.r * 1.06 + depth * ty * 0.014 {
-                    continue;
-                }
-                into - ((rock.r * rock.r - miss * miss).max(0.)).sqrt()
-            } else {
-                let dx = delta[0] / (depth * tx);
-                let dy = delta[1] / (depth * ty);
-                if dx.abs() > 0.985 || dy.abs() > 0.955 {
-                    continue;
-                }
-                dx.hypot(dy) + depth * 0.004
-            };
-            if rank < best {
-                best = rank;
+            let d = sub(pos, origin);
+            let along = dot(d, dir);
+            if along < back + 0.15 {
+                continue;
+            }
+            let miss2 = (dot(d, d) - along * along).max(0.);
+            let tolerance = 0.96 * r.r + along * ty * 0.016;
+            if miss2 > tolerance * tolerance {
+                continue;
+            }
+            let depth = along - ((r.r * 0.97).powi(2) - miss2).max(0.).sqrt();
+            if depth < best {
+                best = depth;
                 self.target = Some(i);
-                let bias = if input.cursor.is_some() {
-                    fraction.min(0.74)
-                } else {
-                    0.
-                };
-                let towards_cursor = cap(add(delta.map(|v| -v), dir, into), 1.);
-                let hit = add(pos, self.world(towards_cursor), bias * rock.r);
-                self.aim = add(
-                    hit,
-                    cap(pos, 1.),
-                    -rock.r * 0.91 * (1. - bias * bias).sqrt(),
-                );
+                self.aim = add(origin, dir, depth);
             }
         }
     }
@@ -366,16 +256,16 @@ impl Game {
         let rock = self.rocks[i];
         self.killed += 1;
         self.burst(rock.p, rock.r, rock.kind);
-        self.rocks[i].life = 2.3 + self.random() * 1.2;
+
         for n in 0..(4 + rock.kind) {
             if let Some(index) = self.drops.iter().position(|d| d.ttl <= 0.) {
                 let a = n as f64 * 2.4 + rock.spin;
                 let axis = cap([a.sin(), self.random() * 1.6 - 0.8, a.cos()], 1.);
                 self.drops[index] = Drop {
                     p: add(rock.p, axis, rock.r * 0.68),
-                    v: add(rock.v, axis, 1. + self.random() * 2.1),
+                    v: add(rock.v, axis, 0.49 + self.random() * 0.78),
                     kind: rock.kind,
-                    ttl: 32.,
+                    ttl: 90.,
                     pulled: false,
                 };
             }
@@ -390,6 +280,7 @@ impl Game {
         if let Some(i) = self.target {
             self.rocks[i].hp -= 1;
             self.rocks[i].flash = 0.145;
+            self.belt.record(self.rocks[i], self.elapsed as f64 * DT);
             if self.rocks[i].hp == 0 {
                 self.crack(i);
             } else {
@@ -414,21 +305,18 @@ impl Game {
             self.p = add(rock.p, n, rock.r + 1.955);
             if impact < 0. {
                 self.v = add(self.v, n, -1.48 * impact);
-                if self.damage <= 0. {
+                if self.damage <= 0. && impact < -1.1 {
                     self.hull = self.hull.saturating_sub(1);
                     self.damage = 1.6;
                 }
             }
         }
-        for i in 0..ROCKS {
-            let r = &mut self.rocks[i];
-            if r.hp == 0 {
-                r.life -= DT;
-            }
-            if (r.hp == 0 && r.life <= 0.) || norm(sub(self.p, r.p)) > 105. {
-                self.spawn(i, false);
-            }
-        }
+        self.belt.sync(
+            &mut self.rocks,
+            self.p,
+            self.elapsed as f64 * DT,
+            self.level,
+        );
         for b in &mut self.bursts {
             b.ttl = (b.ttl - DT).max(0.);
         }
@@ -440,7 +328,7 @@ impl Game {
             }
             let delta = sub(self.p, d.p);
             let dist = norm(delta);
-            d.pulled = dist < 8. || (self.tractor && dist < RANGE);
+            d.pulled = dist < 5.5 || (self.tractor && dist < RANGE);
             if d.pulled {
                 let desired = add(self.v, cap(delta.map(|v| v * 5.), 34.), 1.);
                 d.v = add(d.v, sub(desired, d.v), DT * 6.);
@@ -470,6 +358,8 @@ impl Game {
         self.armed |= input.fire
             || input.tractor
             || input.yaw != 0.
+            || input.pitch != 0.
+            || input.roll != 0.
             || norm(input.thrust) > 0.001
             || input.brake;
         if !self.armed {
@@ -501,6 +391,10 @@ impl Game {
         }
     }
     pub fn advance(&mut self, dt: f64, input: Input) {
+        if !self.over() && input.look != [0.; 2] {
+            self.armed = true;
+            self.attitude.steer(input.look);
+        }
         self.remainder += dt.clamp(0., 0.25);
         while self.remainder >= DT - 1e-12 {
             self.tick(input);
@@ -521,11 +415,13 @@ impl Game {
         let impact = sub(self.impact, self.p);
         let mass = self.mass();
         let full = self.full();
+        let forward = self.world([0., 0., 1.]);
+        let relative_v = self.local(self.v);
         self.values[..40].copy_from_slice(&[
             self.p[0],
             self.p[1],
             self.p[2],
-            self.angle,
+            forward[0].atan2(-forward[2]),
             self.v[0],
             self.v[1],
             self.v[2],
@@ -567,9 +463,14 @@ impl Game {
             nearest,
             self.picked,
             mass,
-            self.spin,
+            self.attitude.rate[0],
         ]);
-        let mut k = 40;
+        self.values[40..44].copy_from_slice(&self.attitude.q);
+        self.values[44..47].copy_from_slice(&self.attitude.rate);
+        self.values[47..50].copy_from_slice(&relative_v);
+        self.values[50..52].copy_from_slice(&[RANGE, LASER]);
+        self.values[52..55].copy_from_slice(&self.attitude.torque);
+        let mut k = LAYOUT[0];
         for r in &self.rocks {
             let [x, y, z] = sub(r.p, self.p);
             self.values[k..k + 10].copy_from_slice(&[
@@ -577,11 +478,15 @@ impl Game {
                 y,
                 z,
                 r.r,
-                r.hp as f64,
+                if x * x + y * y + z * z < VIEW * VIEW {
+                    r.hp as f64
+                } else {
+                    0.
+                },
                 r.max_hp as f64,
                 r.kind as f64,
                 r.flash,
-                r.life,
+                r.shape as f64,
                 r.spin,
             ]);
             k += 10;
@@ -645,9 +550,9 @@ mod tests {
                 ..Input::default()
             },
         );
-        assert!(g.angle > 0. && g.fuel < TANK);
+        assert!(g.world([0., 0., 1.])[0] > 0. && g.fuel < TANK);
         assert_eq!(g.p, ZERO);
-        assert_eq!(g.jets[2], -g.jets[3]);
+        assert!(g.attitude.rate[0] > 1.);
     }
     #[test]
     fn aiming_and_collection_are_separate() {
@@ -674,12 +579,30 @@ mod tests {
         assert_eq!(g.killed, 1);
         assert_eq!(g.cargo, 0);
         assert_eq!(g.drops.iter().filter(|d| d.ttl > 0.).count(), 4);
+        run(
+            &mut g,
+            120,
+            Input {
+                tractor: true,
+                ..Input::default()
+            },
+        );
+        assert_eq!(g.cargo, 0);
+        run(
+            &mut g,
+            170,
+            Input {
+                thrust: [0., 0., 1.],
+                ..Input::default()
+            },
+        );
         let mass = g.mass();
         run(
             &mut g,
-            240,
+            165,
             Input {
                 tractor: true,
+                brake: true,
                 ..Input::default()
             },
         );
@@ -735,7 +658,7 @@ mod tests {
         assert!(!g.cooling && g.heat == 0.);
     }
     #[test]
-    fn endless_collects_past_the_last_quota_and_stops_on_hull_loss() {
+    fn free_flight_collects_past_the_last_quota_and_stops_on_hull_loss() {
         let mut g = Game::new(3);
         assert_eq!(g.quota, 0);
         g.cargo = 26;
@@ -758,22 +681,127 @@ mod tests {
         assert_eq!(g.values[16], 1.);
     }
     #[test]
+    fn reverse_the_view_mid_coast_and_burn_backwards() {
+        let mut g = Game::new(3);
+        run(
+            &mut g,
+            96,
+            Input {
+                thrust: [0., 0., 1.],
+                ..Input::default()
+            },
+        );
+        let original = g.v;
+        g.advance(
+            DT,
+            Input {
+                look: [std::f64::consts::PI, 0.],
+                ..Input::default()
+            },
+        );
+        run(&mut g, 180, Input::default());
+        assert!(g.world([0., 0., 1.])[2] > 0.99999);
+        assert_eq!(g.v, original);
+        run(
+            &mut g,
+            144,
+            Input {
+                thrust: [0., 0., 1.],
+                ..Input::default()
+            },
+        );
+        assert!(g.v[2] > 0. && g.p[2] < 0.);
+    }
+    #[test]
+    fn loop_through_the_poles_and_roll_without_leveling() {
+        let mut g = Game::new(3);
+        for _ in 0..4 {
+            g.advance(
+                DT,
+                Input {
+                    look: [0., std::f64::consts::FRAC_PI_2],
+                    ..Input::default()
+                },
+            );
+            run(&mut g, 116, Input::default());
+            assert!((g.attitude.q.iter().map(|v| v * v).sum::<f64>() - 1.).abs() < 1e-10);
+            let point = [3., -4., 2.];
+            assert!(norm(sub(point, g.local(g.world(point)))) < 1e-10);
+        }
+        assert!(g.world([0., 0., 1.])[2] < -0.999);
+        run(
+            &mut g,
+            90,
+            Input {
+                roll: 1.,
+                ..Input::default()
+            },
+        );
+        run(&mut g, 180, Input::default());
+        assert!(g.world([0., 1., 0.])[0] > 0.995);
+        assert_eq!(g.p, ZERO);
+    }
+    #[test]
+    fn stationary_fire_and_tractor_do_not_play_the_game() {
+        for level in 0..4 {
+            let mut g = Game::new(level);
+            let input = Input {
+                fire: true,
+                tractor: true,
+                ..Input::default()
+            };
+            run(&mut g, 360, input);
+            assert_eq!(g.cargo, 0);
+            // Some loose fragments can drift into range. Staying parked
+            // must never vacuum up the entire field or finish a sector.
+            run(&mut g, 2040, input);
+            assert_eq!(g.p, ZERO);
+            assert!(g.cargo < 4);
+            assert!(!g.over());
+        }
+    }
+    #[test]
     fn all_sectors_playable_at_different_aspects() {
+        // Test pilot uses only normal controls. Aim at a visible rock, then
+        // accelerate and brake to meet the released ore before seeking another.
         for level in 0..3 {
             for lens in [[0.78, 0.487, 13.65, 3.257], [0.398, 0.861, 12.85, 3.87]] {
                 let mut g = Game::new(level);
-                let mut pilot = Input {
-                    lens,
-                    ..Input::default()
-                };
-                for _ in 0..900 {
-                    pilot.fire = g.target.is_some();
-                    pilot.tractor = g.drops.iter().any(|d| d.ttl > 0.);
-                    pilot.yaw = if !pilot.fire && !pilot.tractor {
-                        0.3
-                    } else {
-                        0.
+                for _ in 0..1200 {
+                    let mut pilot = Input {
+                        lens,
+                        tractor: true,
+                        ..Input::default()
                     };
+                    if let Some(d) = g
+                        .drops
+                        .iter()
+                        .filter(|d| d.ttl > 0.)
+                        .min_by(|a, b| norm(sub(a.p, g.p)).total_cmp(&norm(sub(b.p, g.p))))
+                    {
+                        let v = add(d.v, cap(sub(d.p, g.p).map(|n| n * 0.65), 12.), 1.);
+                        pilot.thrust = g.local(cap(sub(v, g.v), 1.));
+                    } else {
+                        pilot.brake = norm(g.v) > 0.1;
+                        let mut nearest = 100.;
+                        for r in &g.rocks {
+                            if r.hp == 0 {
+                                continue;
+                            }
+                            let p = sub(r.p, g.p);
+                            let [x, y, z] = g.local(p);
+                            let ax = x / (lens[0] * (z + lens[2]));
+                            let ay = (y - lens[3]) / (lens[1] * (z + lens[2]));
+                            if z > 2. && ax.abs() < 0.93 && ay.abs() < 0.93 && norm(p) < nearest {
+                                nearest = norm(p);
+                                pilot.cursor = Some([ax, ay]);
+                                pilot.fire = true;
+                            }
+                        }
+                        if !pilot.fire && !pilot.brake {
+                            pilot.yaw = 0.32;
+                        }
+                    }
                     g.advance(0.1, pilot);
                     if g.over() {
                         break;
@@ -784,7 +812,7 @@ mod tests {
                     "sector {level}, lens {lens:?}, hull {}",
                     g.hull
                 );
-                assert!(g.hull > 0 && g.killed > 0);
+                assert!(g.hull > 0 && g.killed > 0 && norm(g.p) > 5.);
             }
         }
     }
