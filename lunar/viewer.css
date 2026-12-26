@@ -1,5 +1,5 @@
 @font-face {
-  font-family: "Space Grotesk";
+  font-family: Space;
   src: url("type/SpaceGrotesk-Bold.woff") format("woff");
   font-weight: 700;
   font-display: swap;
@@ -7,7 +7,7 @@
 :root {
   --edge: clamp(22px, 4.4vw, 100px);
   --signal: #ff742e;
-  --title: "Space Grotesk", Arial, sans-serif;
+  --title: Space, Arial, sans-serif;
 }
 .site-head {
   position: absolute;

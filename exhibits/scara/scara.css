@@ -1,0 +1,107 @@
+#verification .scara-lab {
+  --sc-ink:#11161c; --sc-warm:#ff762e; --sc-muted:#53606c; --sc-rule:#dce0e2;
+  --sc-pad:#ecedea; --sc-outcome:#b3400d;
+  display:grid; grid-template-columns:minmax(0,1.82fr) minmax(340px,1fr);
+  align-items:center; gap:clamp(30px,4.2vw,72px); color:var(--sc-ink);
+  font:16px/1.48 Arial,sans-serif;
+}
+#verification .scara-lab[data-gap="0"] { --sc-outcome:#14704e }
+#verification .scara-workcell {
+  display:flex; flex-flow:column; min-width:0; background:var(--sc-pad);
+  border-radius:14px; overflow:hidden;
+}
+#verification .scara-screen {
+  position:relative; aspect-ratio:780/562; width:100%;
+  background:radial-gradient(ellipse at 50% 33%,#f8f9f6 0%,#eeefec 63%,#e3e4e1);
+}
+#verification .scara-screen canvas { width:100%; height:100%; display:block; position:absolute; inset:0 }
+#verification .scara-phase {
+  position:absolute; display:flex; align-items:center; gap:9px; top:24px; left:25px;
+  text-transform:uppercase; letter-spacing:.06em; font:600 12px/1.24 ui-monospace,Consolas,monospace;
+}
+#verification .scara-phase span { height:8px; width:8px; border-radius:50%; background:var(--sc-warm) }
+#verification .scara-phase[data-final] span { background:var(--sc-outcome) }
+#verification .scara-lab button {
+  padding:0; margin:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  gap:9px; background:transparent; border:0; color:inherit; border-radius:7px; font:600 14px/1.3 Arial,sans-serif;
+}
+#verification .scara-lab button svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+#verification .scara-lab .scara-full {
+  position:absolute; top:16px; right:16px; color:var(--sc-ink);
+  height:38px; width:38px; border:1px solid #0001; background:#ffffffda;
+}
+#verification .scara-lab .scara-full:hover { background:#fff }
+#verification .scara-workcell:is(:fullscreen,.scara-expanded) { position:fixed; inset:0; z-index:1000; height:100%; width:100%; border-radius:0 }
+#verification .scara-workcell:is(:fullscreen,.scara-expanded) .scara-screen { aspect-ratio:auto; flex:1 }
+#verification .scara-transport {
+  display:flex; align-items:center; gap:18px; padding:10px 15px 10px 10px;
+  background:#1a2027; color:white; font:500 13px/1.3 ui-monospace,Consolas,monospace;
+}
+#verification .scara-lab .scara-play { min-width:90px; height:38px }
+#verification .scara-lab .scara-rate { font:600 14px/1 Arial; color:white; background:#ffffff12; min-width:38px; min-height:35px }
+#verification .scara-transport button:hover { background:#ffffff20 }
+#verification .scara-time { white-space:nowrap; min-width:7ch; text-align:right }
+#verification .scara-track {
+  --sc-progress:100%;
+  appearance:none; margin:0; flex:1; width:0; min-width:0; height:32px; cursor:pointer;
+  background:linear-gradient(to right,var(--sc-warm) var(--sc-progress), #ffffff42 var(--sc-progress)) center / 100% 4px no-repeat;
+}
+#verification .scara-track::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:white }
+#verification .scara-track::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:white }
+#verification .scara-controls h3 { margin:0 0 10px; font:700 clamp(26px,2.5vw,39px)/1.06 var(--title,Space,Arial,sans-serif); letter-spacing:-.05em; color:var(--sc-ink) }
+#verification .scara-controls p { margin:0; padding:0; font:inherit; max-width:none; color:var(--sc-muted) }
+#verification .scara-options { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:22px 0 0 }
+#verification .scara-options button { height:47px; border:1px solid #cdd3d6; gap:10px; color:var(--sc-ink); background:white }
+#verification .scara-options button span { font:500 13px/1 ui-monospace,Consolas,monospace; color:var(--sc-muted) }
+#verification .scara-options button:hover { border-color:var(--sc-ink) }
+#verification .scara-options button[aria-pressed="true"] { background:var(--sc-ink); color:white; border-color:var(--sc-ink) }
+#verification .scara-options button[aria-pressed="true"] span { color:#ff945a }
+#verification .scara-cut { display:flex; align-items:center; gap:24px; padding:25px 0 20px }
+#verification .scara-detail { flex:0 0 31%; width:31%; height:auto; display:block }
+#verification .scara-lab[data-gap="0"] .scara-dim, #verification .scara-lab[data-gap="0"] .scara-fingers { display:none }
+#verification .scara-lab[data-gap="0"] .scara-object { transform:translateY(10px) }
+#verification .scara-mark { font:700 19px/1.2 var(--title,Space,Arial,sans-serif); letter-spacing:-.025em; color:var(--sc-outcome); margin-bottom:4px }
+#verification .scara-cut p { font-size:14px }
+#verification .scara-summary { display:flex; justify-content:space-between; gap:10px; margin:0 0 17px; padding:15px 0; border-block:1px solid var(--sc-rule) }
+#verification .scara-summary dt { color:var(--sc-muted); font-size:13px; margin-bottom:2px }
+#verification .scara-summary dd { font:700 18px/1.3 var(--title,Space,Arial,sans-serif); margin:0; letter-spacing:-.02em }
+#verification .scara-controls .scara-note { font-size:14px }
+#verification .scara-links { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; margin-top:18px; font-size:14px; font-weight:bold; letter-spacing:-.015em }
+#verification .scara-links a { text-decoration:none; color:#171f27 }
+#verification .scara-links a:hover { color:#ae420f; text-decoration:underline; text-underline-offset:4px }
+#verification .scara-links span { font-variant-emoji:text; color:#b9440d; margin-inline-start:4px }
+@media(max-width:960px){
+  #verification .scara-lab { grid-template-columns:minmax(0,1.4fr) minmax(305px,1fr); gap:24px }
+  #verification .scara-cut { gap:14px }
+  #verification .scara-transport { gap:12px }
+  #verification .scara-phase { top:18px; left:16px; font-size:11px }
+  #verification .scara-lab .scara-full { top:9px; right:9px }
+}
+@media(max-width:810px){
+  #verification .scara-lab { display:flex; flex-direction:column; align-items:stretch; gap:22px }
+  #verification .scara-controls { display:grid; grid-template-columns:1fr 1fr; column-gap:26px }
+  #verification .scara-controls>h3,#verification .scara-controls>p,#verification .scara-options { grid-column:1 }
+  #verification .scara-controls .scara-note,#verification .scara-links { grid-column:1/-1 }
+  #verification .scara-result { grid-column:2; grid-row:1/4 }
+  #verification .scara-cut { padding-top:0 }
+  #verification .scara-summary { margin-bottom:0 }
+  #verification .scara-controls .scara-note { margin-top:18px }
+}
+@media(max-width:650px){
+  #verification .scara-controls { display:block }
+  #verification .scara-cut { padding:20px 0; gap:24px }
+  #verification .scara-options { margin-top:14px }
+  #verification .scara-transport { gap:10px; padding:7px 10px 7px 6px; font-size:12px }
+  #verification .scara-lab .scara-play { min-width:78px; font-size:13px; gap:6px }
+  #verification .scara-time { min-width:6.5ch }
+  #verification .scara-phase { left:12px; top:13px; font-size:10px; gap:6px; letter-spacing:.03em }
+  #verification .scara-screen { aspect-ratio:1.24 }
+}
+@media(max-width:380px) {
+  #verification .scara-play span { position:absolute; width:1px; height:1px; overflow:hidden }
+  #verification .scara-lab .scara-play { min-width:36px }
+  #verification .scara-cut { gap:13px }
+  #verification .scara-links { gap:10px 14px; font-size:13px }
+}
+#verification .scara-links a:last-child span { font-size:0 }
+#verification .scara-links a:last-child span::before { font:600 17px/1 Arial,sans-serif; content:"↗︎" }
