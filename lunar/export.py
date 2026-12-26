@@ -61,26 +61,28 @@ def export() -> str:
     home = inline("index.html")
     home = re.sub(r'href="((?:projects|tutorials)/)', 'href="' + SITE + r'\1', home)
     arm = inline("gripper.html").replace(
-        'href="index.html#projects"', 'href="#projects" onclick="frameElement.closest(\'dialog\').close();return false"'
+        '<a class="return" href="index.html#projects">← Showcase</a>',
+        """<button class="return" onclick="frameElement.closest('dialog').close()">← Showcase</button>""",
     )
     # Reuse the preview on the original tile instead of storing a second copy of it.
     arm = arm.replace(data_uri("images/robot.webp"), "@poster@")
     arm_text = json.dumps(arm, ensure_ascii=False).replace("<", r"\u003c")
     dialog = """
-    <dialog id="offline-gripper" aria-label="MA gripper" style="padding:0;border:0;background:#080f15">
-      <iframe title="MA gripper" style="display:block;border:0;width:94vw;height:92vh"></iframe>
-    </dialog>
+    <dialog id="offline-gripper" aria-label="MA gripper" style="padding:0;border:0;background:#080f15"></dialog>
     <script>
       const armLink = document.querySelector('a[href="gripper.html"]');
       const armDialog = document.querySelector('#offline-gripper');
-      const frame = armDialog.querySelector('iframe');
       armLink.href = '#offline-gripper';
       armLink.onclick = event => {
         event.preventDefault();
-        armDialog.showModal();
+        const frame = document.createElement('iframe');
+        frame.title = 'MA gripper';
+        frame.style.cssText = 'display:block;border:0;width:94vw;height:92vh';
         frame.srcdoc = @arm@.replace('@poster@', armLink.querySelector('img').src);
+        armDialog.replaceChildren(frame);
+        armDialog.showModal();
       };
-      armDialog.onclose = () => frame.removeAttribute('srcdoc');
+      armDialog.onclose = () => armDialog.replaceChildren();
     </script>
     """.replace("@arm@", arm_text)
     notices = source("vendor/three-LICENSE.txt") + "\n" + source("lunar/type/OFL.txt")
