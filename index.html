@@ -13,7 +13,7 @@
   <script defer src="vendor/cell-three.js"></script>
   <script defer src="lunar/ma07.js"></script>
   <script defer src="lunar/drone.js"></script>
-  <script defer src="lunar/terrain.js"></script>
+  <script defer src="lunar/space.js"></script>
   <script defer src="lunar/field.js"></script>
   <script defer src="lunar/miner.js"></script>
   <script defer src="lunar/stage.js"></script>
@@ -45,13 +45,13 @@
     <section id="lunar" aria-labelledby="mission-name">
       <picture class="still">
         <source media="(max-aspect-ratio: 4/5)" srcset="lunar/portrait.webp">
-        <img src="lunar/landscape.webp" fetchpriority="high" alt="A rocket-powered mining drone hovers over the lunar surface beneath a crescent Earth.">
+        <img src="lunar/landscape.webp" fetchpriority="high" alt="The MA-07 mining drone fires its pulse laser at a gold-veined asteroid in a planetary ring.">
       </picture>
       <canvas class="viewport" tabindex="0" aria-label="Mining Drone. Drag or use the arrow keys to orbit. Use plus and minus to zoom, space to pause, E for an exploded view, and R to reset."></canvas>
       <div class="stage-shade"></div>
       <div class="landing">
         <div class="mission">
-          <div class="kicker"><span class="accent-line"></span>MA-07 <span class="slash">/</span> <span id="mode">Lunar flight</span></div>
+          <div class="kicker"><span class="accent-line"></span>MA-07 <span class="slash">/</span> <span id="mode">Asteroid belt</span></div>
           <h1 id="mission-name">Mining Drone</h1>
           <div class="launch-row">
             <button id="play-miner" type="button" hidden>
@@ -67,7 +67,7 @@
           <button type="button" id="cad-parts" hidden>↓ CAD files · STEP + trees</button>
           <label class="flight-line" hidden>
             <span id="telemetry"></span>
-            <input id="flight-time" aria-label="Scrub the lunar flight" type="range" min="0" max="47999" step="1" value="428">
+            <input id="flight-time" aria-label="Scrub the asteroid mining sequence" type="range" min="0" max="47999" step="1" value="428">
           </label>
           <div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c-4.2-.5-7-2.4-7-5 0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.1-2.7 3.9-6.5 4.6M7 14l3 3-3 3"/></svg>Drag to orbit</div>
           <div class="tools" role="group" aria-label="Drone controls">
@@ -105,29 +105,25 @@
         <div class="flight-bar">
           <div class="run-name">
             <div><span class="flight-live"></span>Space Miner <span class="flight-sector"></span></div>
-            <strong id="flight-objective">Mine 3 crystals</strong>
+            <strong id="flight-objective">Collect 12 ore</strong>
             <div class="cargo-line">
-              <div id="flight-cargo" aria-label="0 of 3 crystals">
-                <i></i><i></i><i></i>
-              </div>
-              <span id="ore-count">0/3</span>
+              <div id="flight-cargo" role="progressbar" aria-label="Ore collected" aria-valuenow="0" aria-valuemax="12"><i></i></div>
+              <span id="ore-count">0/12</span>
               <span class="flight-clock">00:00.0</span>
             </div>
             <div class="readout">
-              <div><span>Speed</span><b id="ground-speed">0.0 m/s</b></div>
-              <div><span>Clearance</span><b id="skid-alt">1.4 m</b></div>
-              <div><span>Fuel</span><b id="fuel-left">100%</b></div>
-            </div>
-            <div class="vertical-control">
-              <button id="height-mode" type="button" aria-label="Altitude hold" aria-pressed="true" title="Toggle automatic altitude hold (H)">
-                <i></i><span>Alt hold</span><kbd>H</kbd>
-              </button>
-              <span id="climb" title="Vertical speed"></span>
+              <span id="hull" aria-label="Hull"><i></i><i></i><i></i><i></i></span>
+              <b id="fuel-left">100% fuel</b>
+              <b id="ground-speed">0.0 m/s</b>
             </div>
           </div>
           <div class="flight-keys">
             <button type="button" id="game-sound" aria-label="Sound" title="Sound" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="muted-path" d="m17 10 5 5m0-5-5 5"/><path class="sound-path" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg>
+            </button>
+            <button type="button" id="game-full" aria-label="Full screen" title="Full screen">
+              <svg class="open-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+              <svg class="close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
             </button>
             <button type="button" id="pause-miner" title="Pause game" aria-label="Pause game">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></svg>
@@ -137,11 +133,11 @@
             </button>
           </div>
         </div>
-        <canvas id="radar" width="288" height="288" aria-label="Local map. The drone is white, crystals are blue, and the lander is orange. Tap a target to approach."></canvas>
-        <div id="brake-vector" hidden aria-hidden="true"><i></i><span></span></div>
-        <button id="waypoint" type="button" aria-label="Approach marked crystal">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4 8 13 14 4"/></svg><span></span>
-        </button>
+        <canvas id="radar" width="288" height="288" aria-label="Radar. Asteroids are circles, loose ore is bright and the drone points up."></canvas>
+        <div id="damage" aria-hidden="true"></div>
+        <div id="sight" aria-hidden="true"><i></i></div>
+        <div id="lock" hidden aria-hidden="true"><div class="lock-tag"><i></i><span></span></div></div>
+        <div id="pickup" aria-hidden="true"></div>
         <div id="miner-tip" role="status" aria-live="polite"></div>
         <div class="drive-panel">
           <div id="flight-stick" role="group" aria-label="Drag to thrust">
@@ -149,20 +145,27 @@
             <i></i>
           </div>
           <div id="mining-help">
-            <span class="keyboard-help"><kbd>WASD</kbd> Thrust <kbd>X</kbd> Brake <kbd>R F</kbd> Lift / lower <kbd>Q E</kbd> Yaw</span>
+            <span class="keyboard-help"><kbd>WASD</kbd> Thrust <kbd>Q E</kbd> Turn <kbd>R F</kbd> Vertical <kbd>X</kbd> Brake</span>
             <span class="touch-help">Drag to thrust</span>
           </div>
           <div class="flight-commands">
             <button type="button" data-held="KeyQ" aria-label="Turn left">↶</button>
             <button type="button" data-held="KeyR" aria-label="Thrust up">↑</button>
-            <button type="button" data-held="KeyF" aria-label="Lower altitude">↓</button>
+            <button type="button" data-held="KeyF" aria-label="Thrust down">↓</button>
             <button type="button" data-held="KeyE" aria-label="Turn right">↷</button>
             <button type="button" data-held="KeyX">Brake</button>
           </div>
-          <button type="button" id="extract" aria-label="Hold to mine">
-            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m6 10 8-7 8 7v9l-8 6-8-6zM6 10l8 4 8-4m-8 4v11m0-11V3"/></svg>
-            <span>Hold to mine</span><kbd>Space</kbd>
-          </button>
+          <div class="weapons">
+            <button type="button" id="tractor" data-held="ShiftLeft" aria-label="Hold to attract ore">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4zm0 4h5m6 0h5"/></svg>
+              <span>Tractor</span><kbd>Shift</kbd>
+            </button>
+            <button type="button" id="extract" data-held="Space" aria-label="Hold for assisted fire">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg>
+              <span>Fire</span><kbd>Space</kbd>
+            </button>
+            <div class="heat"><span>Heat</span><div><i></i></div></div>
+          </div>
         </div>
         <div class="run-overlay" hidden>
           <section class="run-sheet">
@@ -173,7 +176,10 @@
               <button type="button" id="continue-miner">Resume</button>
               <button type="button" id="reset-miner">Restart</button>
             </div>
-            <button type="button" id="back-miner">← Back to portfolio</button>
+            <div class="run-links">
+              <button type="button" id="loop-miner">Play endless</button>
+              <button type="button" id="back-miner">← Portfolio</button>
+            </div>
           </section>
         </div>
       </div>

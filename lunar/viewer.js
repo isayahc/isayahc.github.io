@@ -92,9 +92,9 @@
   const dial = find('#flight-time');
   function instruments() {
     if (view !== 'flight') return;
-    const { speed, lift, clearance } = stage.drone.status;
-    find('#telemetry').textContent = speed.toFixed(1) + ' m/s  ·  ' + Math.round(lift) + ' N lift  ·  ' +
-      clearance.toFixed(1) + ' m clear';
+    const { speed, range, shots } = stage.drone.status;
+    find('#telemetry').textContent = speed.toFixed(1) + ' m/s  ·  ' + Math.round(shots) + ' pulses  ·  ' +
+      range.toFixed(1) + ' m range';
     dial.value = state.travel * 1000;
   }
   dial.addEventListener('input', () => {
@@ -107,18 +107,20 @@
   function schedule() {
     if (!raf && active && visible && !document.hidden) raf = requestAnimationFrame(tick);
   }
+  let startedFull = false;
+  find('#play-miner').addEventListener('click', () => { startedFull = host.classList.contains('full'); });
   const miner = L.miner(host, canvas, enabled => {
     menu(false);
     cancelAnimationFrame(raf);
     raf = last = 0;
     if (!enabled) {
+      if (host.classList.contains('full') && !startedFull) fullscreen();
       state.game = null;
       reflect();
     }
     if (active) resize();
     schedule();
   }, schedule);
-  state.seconds = 0;
   let slowFrames = 0, redraw = true;
   function resize(quality = stage.quality) {
     width = host.clientWidth;
@@ -144,11 +146,7 @@
       if (game) {
         const prior = state.game;
         state.game = game;
-        if (miner.open()) state.seconds += dt;
-        // The HUD clock can advance without resubmitting an unchanged 3D scene.
-        if (redraw || !prior || game.won || game.beam || prior.beam ||
-            game.cargo !== prior.cargo || game.phase !== prior.phase ||
-            game.y !== prior.y || game.x !== prior.x || game.z !== prior.z || game.heading !== prior.heading) {
+        if (redraw || !prior || (miner.open() && (game.started || prior.target !== game.target))) {
           stage.draw(state);
           redraw = false;
         }
@@ -235,6 +233,7 @@
   function expand(on) {
     host.classList.toggle('full', on);
     description(full, on ? 'Exit full screen' : 'Full screen');
+    description(find('#game-full'), on ? 'Exit full screen' : 'Full screen');
     if (active) resize();
   }
   async function fullscreen() {
@@ -261,6 +260,10 @@
   run.addEventListener('click', togglePlay);
   split.addEventListener('click', explode);
   full.addEventListener('click', fullscreen);
+  find('#game-full').addEventListener('click', () => {
+    fullscreen();
+    find('#mining-hud').focus({ preventScroll: true });
+  });
   document.addEventListener('fullscreenchange', () => expand(document.fullscreenElement === host));
   camera.addEventListener('click', () => menu(options.hidden));
   options.addEventListener('click', e => {
@@ -318,7 +321,7 @@
     schedule();
   });
   canvas.addEventListener('wheel', e => {
-    if (!host.classList.contains('full')) return;
+    if (miner.active || !host.classList.contains('full')) return;
     e.preventDefault();
     target.zoom = clamp(target.zoom * Math.exp(e.deltaY * .001), .71, 1.79);
     schedule();
@@ -359,7 +362,7 @@
     sync();
     if (host.classList.contains('full')) fullscreen();
     panel.hidden = labels.hidden = true;
-    find('#mode').textContent = 'Lunar flight';
+    find('#mode').textContent = 'Asteroid belt';
     host.classList.remove('ready', 'flight');
     canvas.tabIndex = -1;
     find('.no-webgl').hidden = false;

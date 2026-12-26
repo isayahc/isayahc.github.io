@@ -15,7 +15,7 @@ function read(ptr, size) {
 }
 const data = fs.readFileSync('target/drone/native.bin');
 const native = new Float64Array(data.buffer, data.byteOffset, data.byteLength / 8);
-const [, , groups, size] = read(api.model(), 4);
+const [, rows, groups, size] = read(api.model(), 4);
 assert.equal(groups, bundle.nodes.length);
 assert.equal(native.length, 513 * (size + 2));
 let worst = 0;
@@ -27,15 +27,15 @@ assert.ok(worst < 1e-8);
 console.log('Native and browser inspection frames', 513, 'maximum difference', worst);
 const flight = fs.readFileSync('target/drone/flight.bin');
 const series = new Float64Array(flight.buffer, flight.byteOffset, flight.byteLength / 8);
-const width = 8 + 52 + size;
+const width = 12 + rows + size;
 assert.equal(series.length, 720 * width);
 api.miner_start(0);
 worst = 0;
 for (let i = 0; i < series.length; i += width) {
-  const telemetry = read(api.miner_update(...series.subarray(i, i + 8)), 52);
-  assert.equal(telemetry[44], 0, 'Unexpected flight loss');
+  const telemetry = read(api.miner_update(...series.subarray(i, i + 12)), rows);
+  assert.equal(telemetry[16], 0, 'Unexpected flight loss');
   const row = [...telemetry, ...read(api.miner_pose(), size)];
-  row.forEach((value, j) => { worst = Math.max(worst, Math.abs(value - series[i + 8 + j])); });
+  row.forEach((value, j) => { worst = Math.max(worst, Math.abs(value - series[i + 12 + j])); });
 }
 assert.ok(worst < 1e-8);
 console.log('Native and browser pilot frames', 720, 'maximum difference', worst);

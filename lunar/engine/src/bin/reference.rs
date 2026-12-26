@@ -23,53 +23,51 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     r.start(0);
     for tick in 0..720 {
         let input = match tick {
-            0..=54 => Input {
-                stick: [0., -1.],
+            0..=55 => Input {
+                fire: true,
+                cursor: Some([0., 0.]),
                 ..Input::default()
             },
-            55..=89 => Input::default(),
-            90..=150 => Input {
+            56..=189 => Input {
+                tractor: true,
+                ..Input::default()
+            },
+            190..=246 => Input {
+                thrust: [0.1, 0.3, 1.],
+                yaw: 0.45,
+                ..Input::default()
+            },
+            247..=290 => Input::default(),
+            291..=371 => Input {
                 brake: true,
                 ..Input::default()
             },
-            151..=260 => Input {
-                mine: true,
-                ..Input::default()
-            },
-            261..=296 => Input {
-                vertical: 1.,
-                yaw: -1.,
-                ..Input::default()
-            },
-            297..=370 => Input {
-                manual: true,
-                vertical: f64::from(tick >= 328),
-                ..Input::default()
-            },
-            371..=630 => Input {
-                waypoint: Some([5.75, 0.]),
-                ..Input::default()
-            },
             _ => Input {
-                mine: true,
+                fire: true,
+                tractor: tick > 495,
                 ..Input::default()
             },
         };
-        let flags = input.mine as u8
+        let flags = input.fire as u8
             | (input.brake as u8) << 1
-            | (input.manual as u8) << 2
-            | (input.waypoint.is_some() as u8) << 3;
-        let [x, z] = input.stick;
-        let [gx, gz] = input.waypoint.unwrap_or_default();
+            | (input.tractor as u8) << 2
+            | (input.cursor.is_some() as u8) << 3;
+        let [x, y, z] = input.thrust;
+        let [ax, ay] = input.cursor.unwrap_or_default();
+        let [tx, ty, d, h] = input.lens;
         let args = [
             1. / 60.,
             x,
             z,
-            input.vertical,
+            y,
             input.yaw,
             flags as f64,
-            gx,
-            gz,
+            ax,
+            ay,
+            tx,
+            ty,
+            d,
+            h,
         ];
         r.pilot(args[0], input);
         r.pilot_pose()?;

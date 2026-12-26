@@ -46,7 +46,7 @@ def pack(piece: dict[str, Any]) -> None:
 def drawings() -> bytes:
     """Package the source transactions, STEP solids, placement manifest and initial scene."""
     note = (
-        "MA-07 lunar mining drone concept\n"
+        "MA-07 asteroid mining drone concept\n"
         f"FormaRust {REVISION}\n"
         "parts.json lists each solid, placement within its link, quantity and STEP digest.\n"
         "Apply X rotation then translation in mm. The initial scene uses Y up and meters.\n"

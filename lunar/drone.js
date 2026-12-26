@@ -12,7 +12,7 @@
     console.error('The MA-07 FormaRust module could not be loaded', error);
     return;
   }
-  const [length, divisions, linkCount, output] = new Float64Array(api.memory.buffer, api.model(), 4);
+  const [length, rowSize, linkCount, output, ...layout] = new Float64Array(api.memory.buffer, api.model(), 8);
   if (linkCount !== bundle.nodes.length) throw new Error('Mismatched FormaRust snapshot and binary');
   const tau = 2 * PI;
   const vec = (x, y, z) => new T.Vector3(x, y, z);
@@ -363,7 +363,7 @@
     };
   }
 
-  function assemble(scene, terrain) {
+  function assemble(scene) {
     const map = new Map();
     const links = bundle.nodes.map(([id, asset, parent]) => {
       const g = node(parent ? map.get(parent) : scene);
@@ -391,6 +391,7 @@
       if (z > 0) lamp(engine, .17 * x, -.303, .483, .083, .028, x < 0 ? 0xff4337 : 0x81faff, .18);
       mark(engine, '07', .227, .125, x * .468, .141, 0, x * PI / 2);
       const main = exhaust(bell, [0, -.49, 0], [0, -1, 0], .276, 0x719fff);
+      const dorsal = exhaust(engine, [0, .674, 0], [0, 1, 0], .077, 0x86d9ff);
       const lateral = exhaust(engine, [x * .631, 0, 0], [x, 0, 0], .068, 0xa4dbff);
       const longitudinal = exhaust(engine, [0, 0, z * .631], [0, 0, z], .068, 0xa4dbff);
       // In the overhead view the engine bells hide the top of each plume.
@@ -405,13 +406,13 @@
         spill.visible = lift > 1;
         spill.scale.setScalar(1.36 + lift / 610);
         spill.material.opacity = Math.min(.86, lift / 530);
-        main(lift / 744, 2.53);
-        lateral(-x * fx / 480, 1.39);
-        longitudinal(-z * (x < 0 ? left : right) / 240, 1.39);
+        main(lift / 480, 2.56);
+        dorsal(-lift / 480, 1.57);
+        lateral(-x * fx / 480, 2.79);
+        longitudinal(-z * (x < 0 ? left : right) / 240, 3.17);
       });
     }
-    const shadow = terrain.contact(6.45);
-    const status = { speed: 0, lift: 0, clearance: 0 };
+    const status = { speed: 0, range: 0, shots: 0 };
     function pose(time, split, game, tour) {
       const ptr = game ? api.miner_pose() : api.frame_at(time, split);
       if (!ptr) throw new Error('Invalid MA-07 flight pose');
@@ -421,18 +422,17 @@
         links[i].position.fromArray(rows, p);
         links[i].rotation.set(rows[p + 3], rows[p + 4], rows[p + 5], 'XYZ');
       }
-      const y = game ? api.sample_height(game.x, game.z) * game.grade : api.sample_height(0, tour[0]);
-      shadow.position.set(0, y + .033, 0);
-      shadow.material.opacity = .54 * Math.max(0, 1 - split * 2) / Math.max(1, rows[1] * .44);
-      status.speed = game ? game.speed : tour[7];
-      status.lift = game ? game.lift : tour[8];
-      status.clearance = game ? game.alt : rows[output - 1] - y;
+      if (!game) {
+        status.speed = tour[7];
+        status.range = Math.hypot(tour[2], tour[3]);
+        status.shots = Math.min(5, Math.max(0, Math.floor((tour[1] - .36) / .55) + 1));
+      }
       const enabled = Math.max(0, 1 - 4 * split);
-      const power = game ? [game.lift, game.fx, game.left, game.right] : [tour[8], 0, tour[9] / 2, tour[9] / 2];
+      const power = game ? game.jets : [tour[8], 0, -tour[9] * 12, tour[9] * 12];
       for (const fire of jets) fire(...power.map(value => value * enabled));
     }
     cache.clear();
     return { pose, hull, status };
   }
-  Object.assign(L, { assemble, api, length, divisions, revision: bundle.revision });
+  Object.assign(L, { assemble, api, length, rowSize, layout, revision: bundle.revision });
 })(window.Lunar = window.Lunar || {}, window.Cell3D);

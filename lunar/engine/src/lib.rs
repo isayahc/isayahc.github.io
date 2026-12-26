@@ -1,13 +1,12 @@
 //! MA-07 flight and inspection. One FormaRust scene for native export and WASM.
 mod mining;
-mod terrain;
 use forma_core::{AssetReference, Coordinates, Error, Instance, Scene, Transform, SCHEMA_VERSION};
 pub use mining::{Game, Input};
 use std::{
     cell::RefCell,
     f64::consts::{PI, TAU},
 };
-use terrain::{Terrain, CELLS, LENGTH};
+const LENGTH: f64 = 48.;
 type Point = [f64; 3];
 const BODY: [&str; 8] = [
     "frame", "cap", "hatch", "optics", "cargo", "laser", "skids", "antenna",
@@ -17,7 +16,6 @@ const OUTPUT: usize = GROUPS * 6 + 4;
 const ZERO: Point = [0.; 3];
 const POD_X: f64 = 2.02;
 const POD_Z: f64 = 0.993;
-const SKID: f64 = 1.22;
 
 fn component(id: String, asset: &str, parent_id: Option<String>) -> Instance {
     Instance {
@@ -87,45 +85,40 @@ fn transform(p: Point, angles: Point) -> Transform {
     }
 }
 
-/// Routine flyby for the portfolio. Acceleration and speed vanish at each stop.
-pub fn tour(t: f64) -> [f64; 10] {
-    let t = t.rem_euclid(LENGTH);
-    let sector = (t / 12.).floor();
-    let clock = t - sector * 12.;
-    let stop = sector * 12. + 6.;
-    let u = if clock < 6. {
-        ((clock + 4.) / 8.).min(1.)
-    } else {
-        ((clock - 8.) / 8.).max(0.)
-    };
-    let blend = u.powi(3) * (10. + u * (6. * u - 15.));
-    let z = stop + 12. * (blend - if clock < 6. { 1. } else { 0. });
-    let speed = 45. * (u * (1. - u)).powi(2);
-    let accel = 11.25 * u * (1. - u) * (1. - 2. * u);
-    let a = t * TAU / 12.;
-    let height = 2.59 + 0.145 * a.cos() + 0.042 * (2. * a).sin();
-    let lift = 180. * (1.62 - (TAU / 12.).powi(2) * (0.145 * a.cos() + 0.168 * (2. * a).sin()));
+/// Periodic inspection shot. A fresh asteroid enters during the last
+/// two seconds, followed by five pulses and a stream of recovered ore.
+pub fn tour(time: f64) -> [f64; 10] {
+    let t = time.rem_euclid(LENGTH);
+    let u = (t + 2.).rem_euclid(8.) - 2.;
+    let progress = ((u + 2.) / 2.25).clamp(0., 1.);
+    let incoming = (1. - progress).powi(3);
+    let phase = t * TAU / 8.;
+    let height = 2.56 + 0.135 * phase.sin();
+    let x = -3.07 + 0.061 * u - 6.1 * incoming;
+    let z = 3.18 - 0.096 * u + 3.7 * incoming;
+    let age = [0.36, 0.91, 1.46, 2.01, 2.56]
+        .into_iter()
+        .filter(|shot| u >= *shot)
+        .map(|shot| u - shot)
+        .next_back()
+        .unwrap_or(2.);
+    let force = -180. * 0.135 * (TAU / 8.).powi(2) * phase.sin();
     [
+        t * 2.4,
+        u,
+        x,
         z,
-        clock,
-        if (sector as usize).is_multiple_of(2) {
-            -4.55
-        } else {
-            4.55
-        },
-        stop - z + 0.7,
-        ((clock - 4.6) / 2.68).clamp(0., 1.),
-        f64::from((4.6..7.28).contains(&clock)),
+        ((t + 2.) / 8.).floor() % 3.,
+        age,
         height,
-        speed,
-        lift,
-        180. * accel,
+        2.4,
+        force,
+        0.29 * phase.cos(),
     ]
 }
 
 pub struct Drone {
     pub scene: Scene,
-    terrain: Terrain,
     pub data: [f64; OUTPUT],
     pub mission: Game,
     pub station: [f64; 10],
@@ -135,16 +128,14 @@ impl Default for Drone {
     fn default() -> Self {
         let mut d = Self {
             scene: assembly(),
-            terrain: Terrain::new(),
             data: [0.; OUTPUT],
             mission: Game::new(0),
             station: tour(0.),
         };
         d.pose([0.; 3], 0., 0., 0.).expect("invalid assembly");
-        // Recover the actual force lever and feet from the workbench assembly.
+        // Recover the actual force lever from the workbench assembly.
         let p = d.scene.world_point("engine-1", ZERO).unwrap();
         d.mission.lever = p[0].abs();
-        d.mission.floor = -d.scene.world_point("skids", [0., -0.12, 0.]).unwrap()[1];
         d.sample(0.428, 0.).unwrap();
         d
     }
@@ -209,32 +200,33 @@ impl Drone {
         }
         self.station = tour(t);
         let [z, clock, x, aim, _, _, h, ..] = self.station;
-        let yaw = 0.075 * (t * TAU / 12.).sin();
-        let track = ((5.3 - (clock - 6.).abs()) / 2.5).clamp(0., 1.);
+        let yaw = 0.09 * (t * TAU / 8.).sin();
+        let track = ((clock + 2.) / 1.55).clamp(0., 1.) * ((5.7 - clock) / 1.55).clamp(0., 1.);
         let gimbal = (x.atan2(aim - 0.19) - yaw) * track * (1. - split);
         self.pose([0., h + 0.25 * split, z], yaw, gimbal, split)
     }
 
     pub fn pilot_pose(&mut self) -> Result<(), Error> {
         let g = &self.mission;
-        let [x, z] = g.sites[g.target()];
-        let yaw = g.angle;
-        let local = (x - g.p[0] - 0.19 * yaw.sin()).atan2(z - g.p[2] - 0.19 * yaw.cos()) - yaw;
-        self.pose(g.p, yaw, local, 0.)
+        let yaw = PI - g.angle;
+        let [x, _, z] = g.aim;
+        let local = (x - 0.19 * yaw.sin()).atan2(z - 0.19 * yaw.cos()) - yaw;
+        self.pose(g.p, yaw, local, 0.)?;
+        // The render frame follows the vehicle on all three axes.
+        self.data[1] = 0.;
+        self.data[OUTPUT - 3] -= self.mission.p[1];
+        self.data[OUTPUT - 1] -= self.mission.p[1];
+        Ok(())
     }
-
     pub fn pilot(&mut self, dt: f64, input: Input) -> *const f64 {
-        self.mission.advance(dt, input, &self.terrain);
-        self.mission.report(&self.terrain)
+        self.mission.advance(dt, input);
+        self.mission.report()
     }
-
     pub fn start(&mut self, level: usize) -> *const f64 {
         let lever = self.mission.lever;
-        let floor = self.mission.floor;
         self.mission = Game::new(level);
         self.mission.lever = lever;
-        self.mission.floor = floor;
-        self.mission.report(&self.terrain)
+        self.mission.report()
     }
 }
 
@@ -274,40 +266,48 @@ pub extern "C" fn miner_tour(time: f64) -> *const f64 {
 #[no_mangle]
 pub extern "C" fn miner_update(
     dt: f64,
-    x: f64,
-    z: f64,
-    vertical: f64,
+    right: f64,
+    forward: f64,
+    up: f64,
     yaw: f64,
     flags: u32,
-    nx: f64,
-    nz: f64,
+    x: f64,
+    y: f64,
+    tx: f64,
+    ty: f64,
+    setback: f64,
+    rise: f64,
 ) -> *const f64 {
-    if ![dt, x, z, vertical, yaw, nx, nz]
+    if ![dt, right, forward, up, yaw, x, y, tx, ty, setback, rise]
         .into_iter()
         .all(f64::is_finite)
+        || tx <= 0.
+        || ty <= 0.
+        || setback <= 0.
     {
         return std::ptr::null();
     }
     let input = Input {
-        stick: [x, z],
-        vertical: vertical.clamp(-1., 1.),
+        thrust: [right, up, forward].map(|n| n.clamp(-1., 1.)),
         yaw: yaw.clamp(-1., 1.),
-        mine: flags & 1 != 0,
+        fire: flags & 1 != 0,
         brake: flags & 2 != 0,
-        manual: flags & 4 != 0,
-        waypoint: (flags & 8 != 0).then_some([nx, nz]),
+        tractor: flags & 4 != 0,
+        cursor: (flags & 8 != 0).then_some([x.clamp(-1., 1.), y.clamp(-1., 1.)]),
+        lens: [tx, ty, setback, rise],
     };
     VEHICLE.with(|d| d.borrow_mut().pilot(dt, input))
 }
-#[no_mangle]
-pub extern "C" fn sample_height(x: f64, z: f64) -> f64 {
-    VEHICLE.with(|d| d.borrow().terrain.height(x, z))
-}
-#[no_mangle]
-pub extern "C" fn grid() -> *const f32 {
-    VEHICLE.with(|d| d.borrow().terrain.0.as_ptr())
-}
-static MODEL: [f64; 4] = [LENGTH, CELLS as f64, GROUPS as f64, OUTPUT as f64];
+static MODEL: [f64; 8] = [
+    LENGTH,
+    mining::ROW as f64,
+    GROUPS as f64,
+    OUTPUT as f64,
+    mining::LAYOUT[0] as f64,
+    mining::LAYOUT[1] as f64,
+    mining::LAYOUT[2] as f64,
+    mining::LAYOUT[3] as f64,
+];
 #[no_mangle]
 pub extern "C" fn model() -> *const f64 {
     MODEL.as_ptr()

@@ -20,8 +20,9 @@
     check(values.every(Number.isFinite), 'non-finite sample');
     return values;
   }
-  const [period, , groups, size] = read(api.model(), 4);
+  const [period, rows, groups, size, offset, rocks, drops, bursts] = read(api.model(), 8);
   check(groups === window.MA07.nodes.length, 'inconsistent scene graph');
+  check(rows === offset + rocks * 10 + (drops + bursts) * 6, 'inconsistent belt layout');
   const first = read(api.frame_at(0, 0), size);
   const last = read(api.frame_at(period, 0), size);
   check(first.every((v, i) => Math.abs(v - last[i]) < 1e-10), 'loop seam');
@@ -29,60 +30,50 @@
   for (let i = 0; i < 960; i++) {
     const t = i * period / 960;
     const row = read(api.miner_tour(t), 10);
-    const pose = read(api.frame_at(t, 0), size);
-    check(pose[size - 1] > api.sample_height(0, row[0]), 'underground flight');
-    check(row[8] > 0 && row[8] < 744, 'lift out of range');
-    if (row[5]) {
-      if (!on) pulses++;
-      check(row[7] < 1e-10, 'moving during extraction');
-    }
-    on = !!row[5];
+    read(api.frame_at(t, 0), size);
+    const firing = row[5] < .155;
+    if (!on && firing) pulses++;
+    on = firing;
   }
-  check(pulses === 4, 'missing showcase stop');
+  check(pulses === 30, 'missing showcase pulse');
   let state;
-  function reset(level = 0) { state = read(api.miner_start(level), 52); }
-  function fly(steps, flags = 0, x = 0, z = 0, wx = 0, wz = 0, dt = .1) {
+  const desktop = [.78, .487, 13.65, 3.257];
+  const portrait = [.398, .861, 12.85, 3.87];
+  function reset(level = 0) { state = read(api.miner_start(level), rows); }
+  function fly(steps, flags = 0, forward = 0, dt = .1, lens = desktop) {
     for (let i = 0; i < steps; i++) {
-      state = read(api.miner_update(dt, x, z, 0, 0, flags, wx, wz), 52);
-      const pose = read(api.miner_pose(), size);
-      check(Math.abs(pose[1] - state[30]) < 1e-10, 'flight and display altitude differ');
-      check(!state[44], 'mission lost ' + state[44]);
+      state = read(api.miner_update(dt, 0, forward, 0, 0, flags, 0, 0, ...lens), rows);
     }
+    read(api.miner_pose(), size);
   }
   reset();
-  const start = state[30];
-  fly(10, 4);
-  check(Math.abs(state[30] - start + .81) < 1e-9 && Math.abs(state[31] + 1.62) < 1e-9,
-    'one second of free fall');
+  fly(5);
+  check(!state[14] && !state[10], 'clock started before input');
+  fly(8, 9);
+  check(state[13] === 1 && !state[12] && state[35] === 4, 'manual aim and breakup');
+  fly(20, 4);
+  check(state[12] === 4 && !state[35] && state[38] === 186, 'tractor or loaded mass');
   reset();
-  fly(5, 0, 1);
-  const velocity = state[32], fuel = state[34];
+  fly(10, 0, 1);
+  const boost = state.slice();
   fly(10);
-  check(velocity > 1 && velocity === state[32], 'inertial coast');
-  check(state[30] === start && state[34] < fuel, 'powered altitude hold');
-  const stop = state[0] + state[46];
-  fly(10, 2);
-  check(state[48] < 1e-8 && Math.abs(stop - state[0]) < .001, 'retro burn');
-  const fixed = state;
+  check(state[7] > 2 && state[7] === boost[7] && state[8] === boost[8], 'coast');
+  fly(13, 2);
+  check(state[7] < 1e-7 && state[8] < boost[8], 'powered brake');
   reset();
-  fly(30, 0, 1, 0, 0, 0, 1 / 60);
-  fly(60, 0, 0, 0, 0, 0, 1 / 60);
-  fly(60, 2, 0, 0, 0, 0, 1 / 60);
-  check(fixed.every((v, i) => Math.abs(v - state[i]) < 1e-9), 'update-rate independence');
-  const results = [];
-  for (let level = 0; level < 3; level++) {
-    reset(level);
-    for (let n = 0; n < 4; n++) {
-      const site = state[5], index = 18 + site * 3, range = site === 3 ? 5.2 : 4.65;
-      const goal = [0, 1].map(axis => state[index + axis] -
-        (state[index + axis] - state[axis]) * range / state[6]);
-      fly(75, 8, 0, 0, ...goal);
-      if (site !== 3) fly(16, 1);
+  fly(60, 0, 1, 1/60);
+  check(boost.every((x,i) => Math.abs(x - state[i]) < 1e-9), 'update rate changed the trajectory');
+  for (const lens of [desktop, portrait]) {
+    for (let level = 0; level < 3; level++) {
+      reset(level);
+      fly(360, 5, 0, .1, lens);
+      check(state[15] && !state[16] && state[12] === state[11], 'sector ' + (level+1));
     }
-    check(state[4] === 3 && state[10] && state[34] > 0, 'delivery in sector ' + (level + 1));
-    results.push('Sector ' + (level + 1) + ' delivered with ' + (state[34] * 100).toFixed(1) + '% fuel left');
   }
-  report.textContent = ['PASS — 960 showcase samples, four stops and a continuous loop',
-    'PASS — free fall, hover, coast, braking and update-rate independence', ...results].join('\n');
+  reset(3);
+  fly(240, 5);
+  check(!state[11] && !state[15] && state[12] > 26, 'endless mode');
+  report.textContent = 'PASS — 30 showcase pulses, manual aim, debris, cargo mass, inertial flight, ' +
+    'braking, update rate, 3 sectors × 2 screen shapes and endless mode.';
 </script>
 </html>

@@ -1,7 +1,7 @@
 // Input, display and sound for the in-page MA-07 mission. Rust owns the run.
 (function (L, T) {
   'use strict';
-  const { min, max, hypot, atan2, PI } = Math;
+  const { min, max, hypot, sin, cos, PI } = Math;
   const clamp = (v, a, b) => min(b, max(a, v));
   const read = (ptr, size) => new Float64Array(L.api.memory.buffer, ptr, size);
   const clock = seconds => {
@@ -12,91 +12,82 @@
   const set = (node, value) => {
     if (node.textContent !== value) node.textContent = value;
   };
-  function decode(ptr) {
-    if (!ptr) throw new Error('Invalid mining input');
-    const row = read(ptr, 52);
+  function decode(ptr, lens) {
+    if (!ptr) throw new Error('Invalid flight input');
+    const row = read(ptr, L.rowSize).slice();
     return {
-      x: row[0], z: row[1], heading: row[2], elapsed: row[3], cargo: row[4], target: row[5],
-      distance: row[6], near: !!row[7], beam: !!row[8], launch: row[9], won: !!row[10],
-      started: !!row[11], reach: row[12], dock: row[13], limit: row[14], grade: row[15], edge: !!row[16], phase: row[17],
-      y: row[30], vy: row[31], vx: row[32], vz: row[33], fuel: row[34], mass: row[35],
-      lift: row[36], fx: row[37], left: row[38], right: row[39], manual: !!row[40],
-      alt: row[41], spin: row[42], landed: !!row[43], loss: row[44], braking: !!row[45],
-      stop: row[46], setHeight: row[47], speed: row[48],
-      sites: [18, 21, 24, 27].map(i => ({ x: row[i], z: row[i + 1], fraction: row[i + 2] }))
+      row, lens, heading: row[3], speed: row[7], fuel: row[8], hull: row[9],
+      elapsed: row[10], quota: row[11], cargo: row[12], broken: row[13],
+      started: !!row[14], won: !!row[15], loss: row[16], heat: row[17],
+      cooling: !!row[18], damage: row[19], pulse: row[20], tractor: !!row[21],
+      braking: !!row[22], target: row[23], shots: row[27], jets: row.subarray(31,35),
+      loose: row[35], nearest: row[36], picked: row[37]
     };
   }
-  const radarScale = 6.85;
-  function radar(ctx, s) {
-    const r = 144, scale = radarScale;
+  function radar(ctx, game) {
+    const r = 144, scale = 1.72;
+    const a = game.heading, cs = cos(a), sn = sin(a);
     ctx.clearRect(0, 0, 288, 288);
     ctx.save();
-    ctx.translate(r, r);
-    const ring = (x, y, radius, stroke, fill) => {
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, PI * 2);
-      ctx.strokeStyle = stroke;
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.translate(r,r);
+    const circle = (x,y,r,col,fill) => {
+      ctx.beginPath(); ctx.arc(x,y,r,0,2*PI);
+      ctx.lineWidth=2;
+      ctx.strokeStyle=col;
+      if(fill) {ctx.fillStyle=fill;ctx.fill();}
       ctx.stroke();
     };
-    ctx.lineWidth = 2;
-    ring(0, 0, 141, '#e4f6ff99', '#08101ddc');
-    ring(0, 0, 97, '#dfedff25');
-    ring(0, 0, 49, '#dfedff25');
-    ctx.fillStyle = '#e4f6ff32';
-    ctx.fillRect(-137, -1, 274, 2);
-    ctx.fillRect(-1, -137, 2, 274);
+    circle(0,0,141,'#daeafe72','#020a17ba');
+    ctx.clip();
+    circle(0,0,46*scale,game.tractor?'#84f6ff':'#84f6ff4a',game.tractor?'#55e4ff22':null);
     ctx.beginPath();
-    ctx.moveTo(-7, -124); ctx.lineTo(0, -136); ctx.lineTo(7, -124);
-    ctx.fillStyle = '#e4f6ff';
-    ctx.fill();
-    s.sites.forEach((site, i) => {
-      const x = site.x * scale, z = site.z * scale;
-      const color = i === 3 ? '#ff893b' : '#6ef3ff';
-      if (site.fraction >= 1) return;
-      if (i === s.target) ring(x, z, 19, color);
-      ctx.save();
-      ctx.translate(x, z);
-      if (i !== 3) ctx.rotate(PI / 4);
-      ctx.fillStyle = color;
-      ctx.fillRect(-8, -8, 16, 16);
-      ctx.restore();
-    });
-    ctx.translate(s.x * scale, s.z * scale);
-    ctx.rotate(-s.heading);
-    ctx.fillStyle = 'white';
-    ctx.strokeStyle = '#0b1522';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, 18); ctx.lineTo(-12, -12); ctx.lineTo(0, -7); ctx.lineTo(12, -12);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
+    ctx.moveTo(-148*game.lens[0],-148);ctx.lineTo(0,0);ctx.lineTo(148*game.lens[0],-148);
+    ctx.fillStyle='#c1e9ff13';ctx.fill();
+    const data=game.row;
+    let j=L.layout[0];
+    for(let i=0;i<L.layout[1];i++,j+=10){
+      if(!data[j+4])continue;
+      const x=(data[j]*cs+data[j+2]*sn)*scale,y=(-data[j]*sn+data[j+2]*cs)*scale;
+      circle(x,y,data[j+3]*scale,i===game.target?'#ffdc77':'#d0dbecaa',i===game.target?'#ffb536':'#374c64');
+    }
+    for(let i=0;i<L.layout[2];i++,j+=6){
+      if(data[j+3]<=0)continue;
+      const x=(data[j]*cs+data[j+2]*sn)*scale,y=(-data[j]*sn+data[j+2]*cs)*scale;
+      circle(x,y,2.75,'#89fbff','#89fbff');
+    }
+    ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(10,10);ctx.lineTo(0,6);ctx.lineTo(-10,10);
+    ctx.fillStyle='white';ctx.fill();ctx.restore();
   }
 
   function miner(host, canvas, switchMode, schedule) {
     const get = s => host.querySelector(s);
+    const touch = matchMedia('(any-pointer: coarse), (max-width: 720px)');
     const launch = get('#play-miner'), hud = get('#mining-hud'), sheet = get('.run-overlay');
-    const stick = get('#flight-stick'), knob = get('#flight-stick i'), tool = get('#extract');
-    const mark = get('#waypoint'), arrow = mark.querySelector('svg'), distance = mark.querySelector('span');
+    const stick = get('#flight-stick'), knob = get('#flight-stick i');
+    const lock = get('#lock'), sight = get('#sight');
     const map = get('#radar').getContext('2d'), objective = get('#flight-objective');
     const pause = get('#pause-miner'), resume = get('#continue-miner'), sound = get('#game-sound');
-    const slots = [...hud.querySelectorAll('#flight-cargo i')];
     const held = new Set(), touches = new Map();
-    const assist = get('#height-mode'), brakeVector = get('#brake-vector');
     const commands = [...hud.querySelectorAll('[data-held]')];
-    const isHeld = code => held.has(code) || [...touches.values()].includes(code);
-    let manual = false;
-    const keys = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',
-      'KeyR','KeyF','KeyX','KeyQ','KeyE','KeyH']);
+    const down = code => held.has(code) || [...touches.values()].includes(code);
+    const keys = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
+      'Space','KeyR','KeyF','KeyX','KeyQ','KeyE','ShiftLeft','ShiftRight']);
     const offstage = [...document.querySelectorAll('.site-head, .skip, main > :not(#lunar), footer')];
     const inert = new Map();
     let game = null, level = 0, ended = false, controls = [0, 0];
-    let steerId = null, digId = null, pressing = false, origin;
-    let audio, soundOn = false, nextPulse = 0, notification = '', until = 0;
-    let camera = null, destination;
+    let steerId = null, aimId = null, origin, pointer = null, queued = false;
+    let audio, soundOn = false, tally = 0;
     const open = () => !!game && sheet.hidden;
-    const heldDig = () => pressing || held.has('Space');
     const text = (s, v) => set(get(s), v);
+
+    // Keep the camera and the Rust hit test on one projection, even in portrait.
+    function frustum() {
+      const aspect = host.clientWidth / max(1,host.clientHeight);
+      const mobile = clamp((1.23-aspect)*1.4,0,1);
+      const ty = max(.487,.398/aspect);
+      const back = 13.65 - .8*mobile;
+      return [ty*aspect,ty,back,ty*back*(.49-.14*mobile)];
+    }
 
     // Short synthesized tones are opt-in. No soundtrack is started on page load.
     function tone(from, to, duration = .16, delay = 0, volume = .048, type = 'sine') {
@@ -126,25 +117,18 @@
     });
 
     function clear() {
-      held.clear();
-      touches.clear();
-      steerId = digId = null;
-      controls = [0, 0];
-      destination = null;
-      knob.style.transform = '';
-      pressing = false;
+      held.clear(); touches.clear();
+      steerId=aimId=null;
+      controls=[0,0]; pointer=null; queued=false;
+      knob.style.transform='';
     }
     function begin(sector) {
-      clear();
-      level = sector;
-      manual = false;
-      ended = false;
-      notification = '';
-      until = 0;
-      nextPulse = 0;
-      game = decode(L.api.miner_start(level));
-      camera = null;
-      hud.querySelectorAll('.flight-sector').forEach(el => set(el, '/ 0' + (level + 1)));
+      clear(); level=sector; ended=false; tally=0;
+      game=decode(L.api.miner_start(level),frustum());
+      const bar=get('#flight-cargo');
+      bar.hidden=!game.quota;
+      if(game.quota)bar.setAttribute('aria-valuemax',game.quota);
+      hud.querySelectorAll('.flight-sector').forEach(el => set(el, game.quota ? '/ 0' + (level + 1) : '/ Endless'));
       host.classList.add('mining');
       hud.hidden = false;
       sheet.hidden = true;
@@ -170,76 +154,74 @@
     }
     function overlay(complete) {
       if (!open()) return;
-      ended = complete;
+      ended=complete;
       clear();
-      sheet.hidden = false;
-      const failure = [
-        null,
-        ['Hard landing', 'Brake before touchdown. Keep your descent below 1 m/s and horizontal speed below 1.3 m/s.'],
-        ['Out of fuel', 'Coast between burns. Hovering and braking both consume propellant.'],
-        ['Collision', 'Keep the skids clear of the crystals and the lander during descent.'],
-        ['Signal lost', 'Stay inside the survey area and below 9.5 m.']
-      ][game.loss];
-      get('#reset-miner').hidden = !!failure;
-      if (failure) {
-        text('#run-title', failure[0]);
-        text('#run-result', failure[1]);
-        set(resume, 'Retry sector');
-        tone(265, 65, .54);
-        resume.focus({ preventScroll: true });
-        return;
-      }
-      text('#run-title', complete ? 'Cargo sent' : 'Paused');
-      set(resume, complete ? (level === 2 ? 'Play sector 1' : 'Next sector') : 'Resume');
-      text('#reset-miner', complete ? 'Retry' : 'Restart');
-      if (complete) {
-        let record = 0;
+      sheet.hidden=false;
+      get('#reset-miner').hidden=!!game.loss;
+      const last=level===2 && game.won;
+      set(resume,game.loss?(game.quota?'Retry sector':'Fly again'):complete?(last?'Play endless':'Next sector'):'Resume');
+      text('#loop-miner',!game.quota||last?'Play sector 1':'Play endless');
+      text('#reset-miner',complete?'Retry':'Restart');
+      text('#run-title',game.loss===1?'Hull breached':game.loss?'Out of fuel':complete?'Cargo full':'Paused');
+      if(game.loss&&!game.quota){
+        let best=game.cargo;
         try {
-          const key = 'ma07.miner.v1.' + level;
-          record = Number(localStorage.getItem(key)) || 0;
-          if (!record || game.elapsed < record) localStorage.setItem(key, String(game.elapsed));
-        } catch { /* Offline play also works without storage. */ }
-        const suffix = !record ? '3 crystals delivered' : record > game.elapsed ? 'New personal best' : 'Best ' + clock(record);
-        text('#run-result', clock(game.elapsed) + '  ·  ' + suffix);
-        [523, 659, 784, 1046].forEach((n, i) => tone(n, n, .39, .108 * i));
-      } else {
-        text('#run-result', game.cargo === 3 ? 'Brake beside the orange lander to ship your cargo.' :
-          'Tap a crystal to approach it or steer with thrust. Brake nearby, then hold Mine. Take all three crystals to the orange lander.');
+          const key='ma07.belt.endless';
+          best=max(Number(localStorage.getItem(key))||0,best);
+          localStorage.setItem(key,String(best));
+        } catch { /* Keep the score in the result even if storage is blocked. */ }
+        text('#run-result',game.cargo+' ore · '+game.broken+' asteroids · '+clock(game.elapsed)+' · Best haul '+best);
+        tone(290,47,.61);
+      }else if(game.loss){
+        text('#run-result',game.cargo+' ore recovered. '+(game.loss===1?'Strafe past incoming rocks or break them before impact.':'Coast between burns and pull in loose ore with the tractor.'));
+        tone(290,47,.61);
+      } else if(complete){
+        let best=0;
+        try {
+          const key='ma07.belt.v1.'+level;
+          best=Number(localStorage.getItem(key))||0;
+          if(!best||game.elapsed<best)localStorage.setItem(key,String(game.elapsed));
+        } catch { /* Local storage is optional. */ }
+        const result=best&&best>game.elapsed?'New best':game.cargo+' ore';
+        text('#run-result',result+' · '+game.broken+' asteroids · '+clock(game.elapsed));
+        [523,659,784,1046].forEach((n,i)=>tone(n,n,.39,.108*i));
+      }else{
+        text('#run-result','Aim and fire at an asteroid, or hold Fire for assisted targeting. Fly through the fragments or hold Tractor within 46 m. Brake to cancel drift.');
       }
-      resume.focus({ preventScroll: true });
+      resume.focus({preventScroll:true});
     }
-    function continueRun() {
-      if (game.loss) begin(level);
-      else if (ended) begin((level + 1) % 3);
-      else {
-        sheet.hidden = true;
-        hud.focus({ preventScroll: true });
-        switchMode(true);
-      }
+    function continueRun(){
+      if(game.loss)begin(level);
+      else if(ended)begin(level+1);
+      else {sheet.hidden=true;hud.focus({preventScroll:true});switchMode(true);}
     }
-    function altitudeMode() {
-      if (!open() || game.won) return;
-      manual = !manual;
-      hud.focus({ preventScroll: true });
-      schedule();
-    }
-    assist.addEventListener('click', altitudeMode);
-    for (const button of commands) {
-      button.addEventListener('pointerdown', e => {
-        if (!open()) return;
+    for(const button of commands){
+      button.addEventListener('pointerdown', e=>{
+        if(!open())return;
         e.preventDefault();
         button.setPointerCapture(e.pointerId);
-        touches.set(e.pointerId, button.dataset.held);
+        touches.set(e.pointerId,button.dataset.held);
+        if(button.dataset.held==='Space'){queued=true;pointer=null;}
         schedule();
       });
-      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        button.addEventListener(name, e => touches.delete(e.pointerId));
+      // Keyboard activation of an on-screen button gives a short control input.
+      button.addEventListener('click', e=>{
+        if(e.detail || !open())return;
+        const code=button.dataset.held;
+        touches.set(code,code);
+        setTimeout(()=>touches.delete(code),code==='ShiftLeft'?2000:220);
+        hud.focus({preventScroll:true});
+      });
+      for(const name of ['pointerup','pointercancel','lostpointercapture']){
+        button.addEventListener(name,e=>touches.delete(e.pointerId));
       }
     }
+
     launch.addEventListener('click', () => begin(0));
     get('#exit-miner').addEventListener('click', exit);
     get('#back-miner').addEventListener('click', exit);
     get('#reset-miner').addEventListener('click', () => begin(level));
+    get('#loop-miner').addEventListener('click', () => begin(level===3||game.won&&level===2?0:3));
     pause.addEventListener('click', () => overlay(false));
     resume.addEventListener('click', continueRun);
     const loseFocus = () => { if (open() && !game.won) overlay(false); };
@@ -263,17 +245,12 @@
         return;
       }
       if (!open() || !keys.has(e.code)) return;
-      if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target !== tool) return;
+      if(e.code==='Space' && e.target.tagName==='BUTTON' && !e.target.dataset.held)return;
       e.preventDefault();
-      if (e.code === 'KeyH') {
-        if (!e.repeat) altitudeMode();
-        return;
-      }
-      held.add(e.code);
-      schedule();
+      if(e.code==='Space'&&!e.repeat){queued=true;pointer=null;}
+      held.add(e.code);schedule();
     });
-    document.addEventListener('keyup', e => held.delete(e.code));
-
+    document.addEventListener('keyup',e=>held.delete(e.code));
     function steer(e) {
       if (steerId !== e.pointerId) return;
       const dx = e.clientX - origin.x, dz = e.clientY - origin.y;
@@ -284,7 +261,6 @@
     stick.addEventListener('pointerdown', e => {
       if (!open() || steerId !== null) return;
       e.preventDefault();
-      destination = null;
       const b = stick.getBoundingClientRect();
       origin = { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * .326 };
       steerId = e.pointerId;
@@ -292,179 +268,118 @@
       steer(e);
     });
     stick.addEventListener('pointermove', steer);
-    tool.addEventListener('pointerdown', e => {
-      if (!open() || digId !== null) return;
-      e.preventDefault();
-      tool.setPointerCapture(e.pointerId);
-      digId = e.pointerId;
-      pressing = true;
-    });
-    function release(e) {
-      if (e.pointerId === steerId) {
-        steerId = null;
-        controls = [0, 0];
-        knob.style.transform = '';
-      }
-      if (e.pointerId === digId) { digId = null; pressing = false; }
-    }
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      stick.addEventListener(type, release);
-      tool.addEventListener(type, release);
-    }
-    function approach(i) {
-      const site = game.sites[i];
-      const x = site.x - game.x, z = site.z - game.z;
-      const radius = (i === 3 ? 5.2 : 4.65) / max(.01, hypot(x, z));
-      destination = { x: site.x - x * radius, z: site.z - z * radius };
-      hud.focus({ preventScroll: true });
-    }
-    mark.addEventListener('click', () => {
-      if (open()) approach(game.target);
-    });
-    map.canvas.addEventListener('pointerdown', e => {
-      if (!open() || e.button) return;
-      const rect = map.canvas.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width - .5) * 288 / radarScale;
-      const z = ((e.clientY - rect.top) / rect.height - .5) * 288 / radarScale;
-      const nearest = game.sites.map((s, i) => ({ i, d: s.fraction < 1 ? hypot(s.x - x, s.z - z) : Infinity }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (nearest.d < 4.7) approach(nearest.i);
-    });
-    // A tap on the terrain also sets a destination. Resolve the ground point through
-    // the current camera. The Rust guidance controller commands and brakes the jets.
-    canvas.addEventListener('pointerdown', e => {
-      if (!open() || e.button || !camera) return;
-      e.preventDefault();
-      hud.focus({ preventScroll: true });
-      const b = canvas.getBoundingClientRect();
-      const ray = new T.Vector3((e.clientX - b.left) * 2 / b.width - 1, 1 - (e.clientY - b.top) * 2 / b.height, .5);
-      ray.unproject(camera).sub(camera.position).normalize();
-      if (ray.y >= -.001) return;
-      const point = camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y);
-      destination = { x: clamp(game.x + point.x, -14.5, 14.5), z: clamp(game.z + point.z, -14.5, 14.5) };
-      // Stop beside a tapped object. Aim for the side nearest the pilot.
-      game.sites.forEach((site, i) => {
-        if (site.fraction === 1) return;
-        const x = site.x - game.x, z = site.z - game.z;
-        const aim = new T.Vector3(x, i === 3 ? 1.75 : .94, z).project(camera);
-        const hit = hypot((aim.x + 1) * b.width / 2 - e.clientX + b.left,
-          (1 - aim.y) * b.height / 2 - e.clientY + b.top);
-        if (hit > 33 && hypot(site.x - destination.x, site.z - destination.z) > 3.4) return;
-        approach(i);
+    for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+      stick.addEventListener(name,e=>{
+        if(e.pointerId!==steerId)return;
+        steerId=null; controls=[0,0]; knob.style.transform='';
       });
+      canvas.addEventListener(name,e=>{
+        if(e.pointerId!==aimId)return;
+        aimId=null;
+        if(name==='pointercancel')queued=false;
+        if(e.pointerType!=='mouse'&&!queued)pointer=null;
+      });
+    }
+    function aimAt(e) {
+      const b=canvas.getBoundingClientRect();
+      pointer=[clamp(2*(e.clientX-b.left)/b.width-1,-1,1),clamp(1-2*(e.clientY-b.top)/b.height,-1,1)];
+    }
+    canvas.addEventListener('pointerdown',e=>{
+      if(!open()||e.button!==0||aimId!==null)return;
+      e.preventDefault();
+      aimId=e.pointerId;
+      hud.focus({preventScroll:true});
+      canvas.setPointerCapture(aimId);
+      aimAt(e); queued=true; schedule();
     });
+    canvas.addEventListener('pointermove',e=>{
+      if(open()&&(aimId===e.pointerId||(aimId===null&&e.pointerType==='mouse')))aimAt(e);
+    });
+    canvas.addEventListener('pointerleave',()=>{if(aimId===null&&!queued)pointer=null;});
 
     function tick(dt) {
-      if (!open()) return game;
-      const sign = (positive, negative) => Number(isHeld(positive)) - Number(isHeld(negative));
-      const dx = sign('KeyD', 'KeyA') + sign('ArrowRight', 'ArrowLeft') + controls[0];
-      const dz = sign('KeyS', 'KeyW') + sign('ArrowDown', 'ArrowUp') + controls[1];
-      if (dx || dz || isHeld('KeyX')) destination = null;
-      const flags = Number(heldDig()) | (isHeld('KeyX') ? 2 : 0) | (manual ? 4 : 0) | (destination ? 8 : 0);
-      const before = game;
-      game = decode(L.api.miner_update(dt, dx, dz, sign('KeyR', 'KeyF'), sign('KeyQ', 'KeyE'),
-        flags, destination?.x || 0, destination?.z || 0));
-      if (game.loss) { overlay(true); return game; }
-      if (destination && (game.edge || (game.speed < .015 &&
-          hypot(destination.x - game.x, destination.z - game.z) < .025))) destination = null;
-      if (game.cargo !== before.cargo) {
-        destination = null;
-        notification = game.cargo === 3 ? 'Cargo full' : '+1 crystal';
-        until = game.elapsed + 1.15;
-        tone(587, 784, .14);
-        tone(988, 1319, .31, .087);
+      if(!open())return game;
+      const sign=(a,b)=>Number(down(a))-Number(down(b));
+      const x=sign('KeyD','KeyA')+controls[0];
+      const forward=sign('KeyW','KeyS')+sign('ArrowUp','ArrowDown')-controls[1];
+      const up=sign('KeyR','KeyF');
+      const yaw=sign('KeyE','KeyQ')+sign('ArrowRight','ArrowLeft');
+      const assisted=down('Space');
+      const cursor=assisted?null:pointer;
+      const flags=(queued||aimId!==null||assisted?1:0) | (down('KeyX')?2:0) |
+        (down('ShiftLeft')||down('ShiftRight')?4:0) | (cursor?8:0);
+      const before=game,lens=frustum();
+      game=decode(L.api.miner_update(dt,x,forward,up,yaw,flags,...(cursor||[0,0]),...lens),lens);
+      if(game.shots!==before.shots) {
+        queued=false;
+        tone(1160,102,.136,0,.037,'triangle');
       }
-      if (game.beam && game.elapsed >= nextPulse) {
-        nextPulse = game.elapsed + .105;
-        tone(112 + game.sites[game.target].fraction * 190, 61, .17, 0, .032, 'triangle');
+      if(game.cooling)queued=false;
+      if(game.broken!==before.broken) {
+        tone(139,30,.39,0,.084,'sawtooth');
+        tone(283,43,.24,.06,.036);
       }
-      if (game.won && !before.won) tone(70, 360, 1.7, .35, .075, 'triangle');
-      if (game.launch >= 2.18) overlay(true);
+      if(game.hull<before.hull)tone(92,29,.44,0,.09,'square');
+      if(game.cargo!==before.cargo) {
+        tally=(before.picked>0?tally:0)+game.cargo-before.cargo;
+        tone(612+game.cargo%28*21,1100+game.cargo%28*21,.16);
+      }
+      if(game.won||game.loss)overlay(true);
       return game;
     }
 
-    function display(view, width, height) {
-      camera = view;
-      radar(map, game);
-      const dock = game.target === 3;
-      const target = game.sites[game.target];
-      const progress = dock ? 0 : target.fraction;
-      const right = target.x - game.x, down = target.z - game.z;
-      const pin = new T.Vector3(right, dock ? 4.17 : 2.52, down).project(view);
-      const x = (pin.x + 1) * width / 2, y = (1 - pin.y) * height / 2;
-      const side = width < 720 ? 45 : 67;
-      const top = width < 720 ? 105 : 38;
-      const bottom = height - (width < 720 && height > 500 ? 153 : 114);
-      const px = clamp(x, side + (dock ? 17 : 0), width - side - (dock ? 17 : 0));
-      let py = clamp(y, min(top, height * .24), bottom);
-      const leftEdge = get('.readout').getBoundingClientRect().right + 42;
-      if (px < leftEdge && py < assist.getBoundingClientRect().bottom + 22) {
-        py = min(height * .45, assist.getBoundingClientRect().bottom + 25);
+    function display(view,width,height){
+      radar(map,game);
+      set(objective,game.quota?'Collect '+game.quota+' ore':game.cargo+' ore');
+      text('#ore-count',game.quota?game.cargo+'/'+game.quota:game.broken+' broken');
+      text('.flight-clock',clock(game.elapsed));
+      if(game.quota){
+        get('#flight-cargo').setAttribute('aria-valuenow',game.cargo);
+        get('#flight-cargo i').style.transform='scaleX('+game.cargo/game.quota+')';
       }
-      if (px > width - (width < 720 ? 157 : width * .16 + 66) && py < 210) {
-        py = min(height * .49, 116 + min(164, max(width * .11, 92)));
+      text('#ground-speed',game.speed.toFixed(1)+' m/s');
+      text('#fuel-left',Math.ceil(game.fuel*100)+'% fuel');
+      get('#hull').setAttribute('aria-label','Hull '+game.hull+' of 4');
+      [...get('#hull').children].forEach((el,i)=>el.classList.toggle('lost',i>=game.hull));
+      get('#damage').style.opacity=clamp((game.damage-.94)*1.54,0,1);
+      get('.heat i').style.transform='scaleX('+game.heat+')';
+      get('.heat').classList.toggle('hot',game.cooling);
+      text('.heat span',game.cooling?'Cooling':'Heat');
+      for(const el of commands)el.classList.toggle('burn',down(el.dataset.held) ||
+        (el.id==='tractor' && game.tractor) || (el.id==='extract'&&game.pulse>.08));
+      const cursor=down('Space')?null:pointer, hit=game.target>=0;
+      lock.hidden=!hit;
+      let px=.5,py=.5;
+      if(hit){
+        const i=L.layout[0]+10*game.target,r=game.row;
+        const target=new T.Vector3().fromArray(r,i);
+        const meters=target.length(), pos=target.project(view);
+        px=(1+pos.x)*.5; py=(1-pos.y)*.5;
+        const distance=r[i]*sin(game.heading)-r[i+2]*cos(game.heading)+game.lens[2];
+        const size=clamp(height*r[i+3]*1.28/(distance*game.lens[1]),48,width*.55);
+        lock.style.width=lock.style.height=size+'px';
+        lock.style.left=px*width+'px';lock.style.top=py*height+'px';
+        lock.querySelector('i').style.setProperty('--hp',100*r[i+4]/r[i+5]+'%');
+        set(lock.querySelector('span'),Math.round(meters)+' m');
+        lock.classList.toggle('tag-below',py*height<size/2+47);
+        lock.classList.toggle('hit',r[i+7]>.082);
       }
-      const direction = Math.abs(px - x) + Math.abs(py - y) > 8 ? atan2(px - x, y - py) : 0;
-      mark.style.left = px + 'px';
-      mark.style.top = py + 'px';
-      mark.classList.toggle('dock', dock);
-      mark.hidden = game.won;
-      mark.setAttribute('aria-label', dock ? 'Approach the lander' : 'Approach marked crystal');
-      mark.title = mark.getAttribute('aria-label');
-      arrow.style.transform = 'rotate(' + direction + 'rad)';
-      set(distance, (dock ? 'Base · ' : '') + game.distance.toFixed(1) + ' m');
-      text('#ground-speed', game.speed.toFixed(1) + ' m/s');
-      text('#skid-alt', max(0, game.alt).toFixed(1) + ' m');
-      text('#fuel-left', Math.ceil(game.fuel * 100) + '%');
-      get('#fuel-left').classList.toggle('low', game.fuel < .2);
-      text('#climb', game.landed ? 'Landed' : (manual || Math.abs(game.vy) > .05) ?
-        (game.vy >= 0 ? '↑ ' : '↓ ') + Math.abs(game.vy).toFixed(1) + ' m/s' : '');
-      get('#climb').classList.toggle('low', game.vy < -.85);
-      assist.setAttribute('aria-pressed', String(!manual));
-      set(assist.querySelector('span'), manual ? 'Manual lift' : 'Alt hold');
-      for (const el of commands) el.classList.toggle('burn', isHeld(el.dataset.held));
-      // Project the stop distance at full horizontal braking thrust onto the surface.
-      brakeVector.hidden = game.speed < .6 || game.won;
-      if (!brakeVector.hidden) {
-        const k = game.stop / game.speed;
-        const point = new T.Vector3(game.vx * k, .1, game.vz * k).project(view);
-        const endX = (point.x + 1) * width / 2, endY = (1 - point.y) * height / 2;
-        const bx = clamp(endX, 49, width - 49);
-        const by = clamp(endY, height * .26, height * .72);
-        brakeVector.style.left = bx + 'px';
-        brakeVector.style.top = by + 'px';
-        brakeVector.firstElementChild.style.transform = 'rotate(' + atan2(game.vx, -game.vz) + 'rad)';
-        set(brakeVector.lastElementChild, game.stop.toFixed(1) + ' m stop');
-      }
-      set(objective, game.won ? 'Launching' : dock ? 'Return to base' : 'Mine 3 crystals');
-      text('#ore-count', game.cargo + '/3');
-      text('.flight-clock', clock(game.elapsed));
-      slots.forEach((el, i) => el.classList.toggle('full-slot', i < game.cargo));
-      get('#flight-cargo').setAttribute('aria-label', game.cargo + ' of 3 crystals');
-      tool.hidden = dock;
-      tool.classList.toggle('ready', game.near);
-      tool.style.setProperty('--progress', String(progress));
-      set(tool.querySelector('span'), game.beam ? Math.floor(progress * 100) + '%' : 'Hold to mine');
-      const close = game.near || (dock && game.distance <= game.dock);
-      const braking = game.braking && game.speed > .03;
-      const message = game.won ? 'Payload secured' : game.beam ? 'Extracting' :
-        game.fuel <= 0 ? 'Fuel depleted' : game.edge ? 'Boundary · Auto brake' :
-        manual && game.vy < -.8 ? 'Falling · Thrust up' :
-        game.elapsed < until ? notification :
-        close && game.y > 4.4 ? 'Descend to reach the surface' :
-        close && Math.abs(game.vy) >= .55 ? 'Steady your altitude' :
-        braking ? 'Braking' : close && dock ? 'Brake to unload' :
-        game.near ? 'In range · Hold to mine' :
-        heldDig() && !dock ? 'Move closer to a crystal' :
-        game.landed ? 'On surface · Thrust up' :
-        destination ? 'Flying to waypoint' :
-        manual ? 'Manual lift · Release to fall' :
-        dock ? 'Brake by the orange lander' :
-        !game.started ? 'Tap a crystal or steer with thrust' :
-        game.speed > .65 && Math.abs(game.fx) + Math.abs(game.left) + Math.abs(game.right) < .1 ? 'Coasting' : '';
-      text('#miner-tip', message);
+      sight.style.left=(cursor?(cursor[0]+1)*.5:px)*width+'px';
+      sight.style.top=(cursor?(1-cursor[1])*.5:py)*height+'px';
+      sight.classList.toggle('on-target',hit);
+      const pickup=get('#pickup');
+      pickup.hidden=!game.picked;
+      if(game.picked)set(pickup,'+'+tally+' ore');
+      const close=game.nearest<46;
+      const tip=game.damage>1.02?'Impact · Hull damaged':game.cooling?'Laser cooling':
+        game.braking?'Braking':game.tractor&&close?'Collecting ore':
+        game.loose&&close?(touch.matches?'Fly through ore or hold Tractor':'Fly through ore or hold Shift'):
+        game.loose?'Ore '+Math.ceil(game.nearest)+' m away · Close to 46 m':
+        !game.started?(touch.matches?'Tap a rock or hold Fire':'Click to shoot · Space to auto-aim'):
+        game.tractor?'Tractor active · 46 m':game.target<0&&!cursor?'Turn to find a target':'';
+      text('#miner-tip',tip);
     }
-    return { tick, display, exit, open, get active() { return !!game; } };
+    return {tick,display,exit,open,get active(){return !!game;}};
   }
-  L.miner = miner;
-})(window.Lunar, window.Cell3D);
+  L.miner=miner;
+})(window.Lunar,window.Cell3D);

@@ -27,246 +27,285 @@
   function drum(parent, material, r, h, y, top = r, steps = 24) {
     return mesh(parent, new T.CylinderGeometry(top, r, h, steps), material, 0, y, 0);
   }
-  function box(parent, material, w, h, d, x, y, z) {
-    return mesh(parent, new T.BoxGeometry(w, h, d), material, x, y, z);
-  }
-  function hoop(parent, material, r, y, thickness = .019) {
-    const m = mesh(parent, new T.TorusGeometry(r, thickness, 5, 64), material, 0, y, 0);
-    m.rotation.x = PI / 2;
-    return m;
-  }
-  function halo(parent, color, diameter, y, opacity, flat = false) {
-    const options = {
+  function halo(parent, color, diameter, y, opacity) {
+    const m = new T.Sprite(new T.SpriteMaterial({
       map: L.glow(), color, blending: T.AdditiveBlending, depthWrite: false,
       transparent: true, opacity, toneMapped: false
-    };
-    const m = flat
-      ? mesh(parent, new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial(options), 0, y, 0)
-      : new T.Sprite(new T.SpriteMaterial(options));
-    if (flat) m.rotation.x = -PI / 2;
-    else { parent.add(m); m.position.y = y; }
+    }));
+    parent.add(m);
+    m.position.y = y;
     m.scale.setScalar(diameter);
     return m;
   }
 
-  // Each prismatic vein shares one mesh. A smooth emissive gradient still leaves
-  // the individual faces legible against the sunlit terrain.
-  function prismCluster() {
-    const xyz = [], colors = [];
-    const facet = (a, b, c, shade) => {
-      for (const v of [a, b, c]) {
-        xyz.push(...v.slice(0, 3));
-        const h = v[3];
-        colors.push(shade * (.014 + h ** 5 * .92), shade * (.12 + 1.07 * h), shade * (.33 + .89 * h));
+  const colors = [0xffac32,0x39e6ff,0xcb85ff];
+  function stoneMaps() {
+    // Distort the boundaries of seeded cells to expose branching mineral veins.
+    const noise=L.noise, random=L.random(83), n=512;
+    const mask=document.createElement('canvas');
+    mask.width=mask.height=n;
+    const m=mask.getContext('2d'), light=m.createImageData(n,n);
+    const stone=L.texture(n,n,ctx=>{
+      const image=ctx.createImageData(n,n);
+      const cells=Array.from({length:32},()=>[random(),random()]);
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+        const x=i/n,y=j/n, idx=(j*n+i)*4;
+        let f=0,g=0;
+        for(let k=4;k<=256;k*=2){
+          f+=noise(k*x,k*y,k)/Math.sqrt(k);
+          g+=noise(k*x+9,k*y+13,k)/Math.sqrt(k);
+        }
+        let a=1,b=1;
+        const u=x+f*.048,v=y+g*.044;
+        for(const site of cells){
+          const px=Math.abs(site[0]-u),py=Math.abs(site[1]-v);
+          const q=Math.min(px,1-px)**2+Math.min(py,1-py)**2;
+          if(q<a){b=a;a=q;}else if(q<b)b=q;
+        }
+        const edge=Math.sqrt(b)-Math.sqrt(a);
+        const vein=clamp((.0095-edge)*196)*clamp(g*2.51+.37);
+        const shade=clamp(.48+f*.4+Math.abs(g)*.23+(random()-.5)*.31 - clamp((.02-edge)*70)*.24);
+        const c=shade*201;
+        image.data[idx]=c*.91;image.data[idx+1]=c*.945;image.data[idx+2]=c*1.07;image.data[idx+3]=255;
+        const h=255*(vein+.29*clamp((.026-edge)*34)*clamp(g*3+.5));
+        light.data[idx]=light.data[idx+1]=light.data[idx+2]=h;light.data[idx+3]=255;
       }
-    };
-    for (let i = 0; i < 12; i++) {
-      const phi = 2.4 * i;
-      const offset = i === 0 ? 0 : .28 + .046 * i;
-      const height = i === 0 ? 2 : 1.48 - .075 * i + .14 * sin(i * 9);
-      const wide = i === 0 ? .35 : .232 - .006 * i;
-      const tilt = i === 0 ? .06 : .14 + .016 * i;
-      function point(j, y, r) {
-        const a = j * tau / 5 + phi;
-        const d = offset + y * tilt;
-        return [sin(phi) * d + cos(a) * r, y * height, cos(phi) * d + sin(a) * r, y];
+      ctx.putImageData(image,0,0);
+      m.putImageData(light,0,0);
+    });
+    const veins=new T.CanvasTexture(mask);
+    return {stone,veins};
+  }
+  function asteroid(seed,detail) {
+    const geo=new T.IcosahedronGeometry(1,detail), v=geo.attributes.position;
+    const rng=L.random(seed), n=L.noise;
+    const a=0.84+rng()*.42, b=0.71+rng()*.47, c=.94+rng()*.22;
+    const pits=Array.from({length:7},()=>{
+      const theta=rng()*tau,y=rng()*2-1,r=Math.sqrt(1-y*y);
+      return [cos(theta)*r,y,sin(theta)*r,.12+rng()*.32];
+    });
+    for(let i=0;i<v.count;i++){
+      const x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+      let r=1;
+      for(let k=1;k<=16;k*=2){
+        r+=(n(k*(x+z*.6)+seed,y*k)+n(z*k+seed*2,k*(x-y*.47)))*.142/Math.pow(k,.77);
       }
-      for (let j = 0; j < 5; j++) {
-        const a = point(j, 0, wide * .68), b = point(j + 1, 0, wide * .68);
-        const c = point(j, .75, wide), d = point(j + 1, .75, wide);
-        const tint = .68 + .32 * sin(phi + j * 1.9);
-        facet(a, c, b, tint);
-        facet(b, c, d, tint * 1.14);
-        facet(c, point(0, 1, 0), d, .97 + .43 * cos(j * 4 + i));
+      for(const pit of pits){
+        const d=Math.sqrt((x-pit[0])**2+(y-pit[1])**2+(z-pit[2])**2)/pit[3];
+        if(d<1.2)r+=pit[3]*(.18*Math.exp(-((d-.93)**2)*65)-.43*clamp(1-d*d));
       }
+      v.setXYZ(i,x*r*a,y*r*b,z*r*c);
     }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     return geo;
   }
-
-  // Combine fixed hardware by material once. The launcher and pad remain separate
-  // so the loaded vehicle can lift off without rebuilding geometry.
-  function combine(assembly) {
-    const sets = new Map();
-    const parts = [];
-    assembly.updateMatrixWorld();
-    const inv = assembly.matrixWorld.clone().invert();
-    assembly.traverse(obj => {
-      if (!obj.isMesh || obj.material.transparent) return;
-      const geo = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
-      geo.applyMatrix4(inv.clone().multiply(obj.matrixWorld));
-      if (!sets.has(obj.material)) sets.set(obj.material, []);
-      sets.get(obj.material).push(geo);
-      parts.push(obj);
+  function miningField(scene,drone) {
+    const {stone,veins}=stoneMaps(), next=L.random(226), up=vector(0,1,0);
+    const forms=[13,32,51,78,107,19].map(i=>asteroid(i,11));
+    const crust=new T.MeshStandardMaterial({map:stone,bumpMap:stone,bumpScale:.038,
+      color:0xadb6c8,metalness:.16,roughness:.85,envMapIntensity:.29});
+    const distant=new T.InstancedMesh(asteroid(74,2),crust,385);
+    const obj=new T.Object3D(),delta=vector();
+    for(let i=0;i<distant.count;i++){
+      const a=next()*tau, b=(next()-.5)*.85+.17*sin(a*2),r=120+next()*103;
+      obj.position.set(sin(a)*r,b*r,cos(a)*r);
+      obj.rotation.set(a*5,b*3,next()*tau);
+      const rad=(.34+next()**3*5.4)*(i%29?1:2.1)*(a>3.48 && a<4.13 && b>-.11?.42:1);
+      obj.scale.set(rad,rad*(.58+next()*.52),rad*1.16);
+      obj.updateMatrix();distant.setMatrixAt(i,obj.matrix);
+    }
+    scene.add(distant);
+    const rocks=Array.from({length:L.layout[1]},(_,i)=>{
+      const mat=crust.clone();
+      mat.emissiveMap=veins;
+      const part=mesh(scene,forms[i%forms.length],mat,0,0,0);
+      const glow=halo(scene,colors[i%3],1,0,.4);
+      return {part,glow};
     });
-    for (const obj of parts) obj.removeFromParent();
-    for (const [material, geometries] of sets) {
-      mesh(assembly, T.mergeGeometries(geometries), material, 0, 0, 0);
-      geometries.forEach(g => g.dispose());
-    }
-  }
-
-  function miningField(scene, drone) {
-    const steel = metal(0x627486), dark = metal(0x17202d);
-    const ivory = metal(0xe2e4dd, .21), orange = metal(0xff5b0b, .28);
-    const amber = light(0xff9c41), ice = light(0x82f9ff), white = light(0xfff3ca);
-    const gem = prismCluster();
-    const cut = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, toneMapped: false });
-    const basalt = new T.IcosahedronGeometry(1, 0);
-    function deposit() {
-      const root = group(scene), vein = group(root);
-      for (let i = 0; i < 7; i++) {
-        const a = i * tau / 7;
-        const stone = mesh(root, basalt, i % 3 ? dark : steel, .68 * sin(a), -.07, .68 * cos(a));
-        stone.scale.set(.5, .34 + .13 * sin(i * 4), .42);
-        stone.rotation.y = a;
-      }
-      mesh(vein, gem, cut, 0, .045, 0);
-      halo(vein, 0x00ceff, 5.8, .13, .65, true);
-      halo(vein, 0x42dcff, 3.3, .87, .32);
-      const ring = hoop(root, ice, 1.47, .08, .018);
-      return { root, vein, ring };
-    }
-    const ores = Array.from({ length: 3 }, deposit);
-    // A small three-legged return vehicle with a separate circular landing pad.
-    const base = group(scene), rocket = group(base);
-    drum(base, dark, 2.03, .28, .035, 1.94, 12);
-    drum(base, steel, 1.87, .08, .21, 1.84, 12);
-    drum(base, dark, 1.59, .04, .264, 1.55, 12);
-    hoop(base, amber, 1.67, .288, .034);
-    hoop(base, amber, 2.33, .08, .021);
-    halo(base, 0xff6d12, 8.7, .12, .63, true);
-    for (let i = 0; i < 12; i++) {
-      const leg = group(base);
-      leg.rotation.y = tau * i / 12;
-      box(leg, i % 3 ? ivory : amber, .24, .038, .18, 0, .27, 1.74);
-      if (i % 3 === 0) {
-        box(leg, orange, .42, .34, .47, 0, .16, 2.04);
-        box(leg, white, .24, .045, .17, 0, .348, 2.04);
-      }
-    }
-    drum(rocket, dark, .54, .57, .69, .32);
-    drum(rocket, orange, .62, .34, 1.04, .78);
-    drum(rocket, ivory, .78, 1.07, 1.73);
-    drum(rocket, orange, .79, .21, 2.15);
-    drum(rocket, dark, .79, .35, 2.43, .69);
-    drum(rocket, ivory, .69, .77, 2.99, .22);
-    drum(rocket, orange, .23, .21, 3.47, .06);
-    drum(rocket, white, .03, .36, 3.69);
-    for (const y of [1.16, 1.25, 2.3, 2.62]) hoop(rocket, steel, y > 2.5 ? .68 : .79, y, .035);
-    for (let i = 0; i < 3; i++) {
-      const fin = group(rocket);
-      fin.rotation.y = tau * i / 3 + PI;
-      box(fin, orange, .19, 1.31, .45, 0, 1.24, .87).rotation.x = -.36;
-      box(fin, steel, .105, 1.19, .11, 0, .846, 1.03).rotation.x = -.58;
-      box(fin, dark, .52, .086, .32, 0, .34, 1.34);
-      box(fin, amber, .34, .077, .044, 0, 2.45, .762);
-    }
-    rocket.removeFromParent();
-    combine(base);
-    combine(rocket);
-    base.add(rocket);
-    const exhaust = group(rocket);
-    drum(exhaust, amber, .04, 2.9, -1.06, .48);
-    drum(exhaust, white, .026, 1.86, -.53, .45);
-    halo(exhaust, 0xff8f27, 4, -.46, .98);
-
-    const bins = [0, 1, 2].map(i => {
-      const tank = group(drone.hull.cargo);
-      tank.position.set((i - 1) * .511, .456, 0);
-      const bar = box(tank, ice, .217, .036, .30, 0, 0, 0);
-      return { tank, bar };
-    });
-
-    const emitter = group(drone.hull.laser);
-    emitter.position.set(0, -.216, .06);
-    const tip = group(emitter);
-    tip.rotation.x = PI / 2;
-    drum(tip, steel, .158, .191, .244);
-    drum(tip, dark, .129, .178, .422);
-    drum(tip, orange, .145, .056, .522);
-    drum(tip, ice, .093, .025, .557);
-    const jet = group(scene);
-    const shaft = group(jet);
-    const core = drum(shaft, light(0xf5ffff), .032, 1, .5);
-    const shell = drum(shaft, new T.MeshBasicMaterial({
-      color: 0x22eeff, transparent: true, opacity: .38, blending: T.AdditiveBlending,
-      depthWrite: false, toneMapped: false
-    }), .108, 1, .5);
-    const flare = halo(jet, 0x46efff, 3.86, 0, 1);
-    const flash = halo(jet, 0xffffff, 1.07, 0, 1);
-    const up = vector(0, 1, 0), aim = vector(), source = vector(), delta = vector();
-    const dust = new T.BufferGeometry();
-    const motes = new T.BufferAttribute(new Float32Array(3 * 58), 3);
-    dust.setAttribute('position', motes);
-    const sparks = new T.Points(dust, new T.PointsMaterial({
-      size: .118, color: 0xb6ffff, blending: T.AdditiveBlending, transparent: true,
-      depthWrite: false, toneMapped: false
-    }));
-    sparks.frustumCulled = false;
-    jet.add(sparks);
-    function beam(vein, time) {
-      aim.copy(vein.root.position);
-      aim.y += .99 * vein.vein.scale.y + .24 + .11 * sin(time * 8);
-      aim.x += .14 * cos(time * 9);
-      emitter.lookAt(aim);
-      emitter.localToWorld(source.set(0, 0, .57));
-      delta.subVectors(aim, source);
+    const white=light(0xdeffff), dark=metal(0x18202e), orange=metal(0xf56318), steel=metal(0x7c92ac);
+    const emitter=group(drone.hull.laser);
+    emitter.position.set(0,-.216,.06);
+    const tip=group(emitter);
+    tip.rotation.x=PI/2;
+    drum(tip,steel,.158,.191,.244);
+    drum(tip,dark,.129,.178,.422);
+    drum(tip,orange,.145,.056,.522);
+    drum(tip,white,.093,.025,.557);
+    const beam=group(scene),source=vector(),aim=vector();
+    const shaft=group(beam);
+    drum(shaft,white,.023,1,.5);
+    const shell=drum(shaft,new T.MeshBasicMaterial({color:0x15cfff,blending:T.AdditiveBlending,transparent:true,
+      depthWrite:false,toneMapped:false,opacity:.64}),.073,1,.5);
+    const bloom=halo(beam,0x28cdff,2.33,0,1), muzzle=halo(beam,0x41eaff,1.22,0,.98);
+    function fire(end,active,scale) {
+      emitter.lookAt(end);
+      beam.visible=active;
+      if(!active)return;
+      emitter.localToWorld(source.set(0,0,.57));
+      delta.subVectors(end,source);
       shaft.position.copy(source);
-      shaft.scale.y = delta.length();
-      shaft.quaternion.setFromUnitVectors(up, delta.normalize());
-      flare.position.copy(aim);
-      flash.position.copy(aim);
-      core.scale.x = core.scale.z = 1 + .23 * sin(time * 57);
-      shell.material.opacity = .43 + .19 * sin(time * 37);
-      for (let i = 0; i < motes.count; i++) {
-        const t = (time * 1.63 + i * .38197) % 1;
-        const a = i * 9.32, r = t * (.53 + .63 * (1 + cos(i * 441)));
-        motes.setXYZ(i, aim.x + r * sin(a), aim.y + (1.7 + sin(a)) * t - 3.2 * t * t, aim.z + r * cos(a));
-      }
-      motes.needsUpdate = true;
+      shaft.scale.set(scale,delta.length(),scale);
+      shaft.quaternion.setFromUnitVectors(up,delta.normalize());
+      shell.material.opacity=.67;
+      bloom.scale.setScalar(2.28*scale);bloom.position.copy(end);
+      muzzle.position.copy(source);
     }
-    function draw(game, tour, time) {
-      base.visible = !!game;
-      const flying = game && game.launch > .5;
-      const target = game ? game.target : 0;
-      jet.visible = !!(game ? game.beam : tour && tour[5]);
-      for (const [i, bin] of bins.entries()) {
-        bin.tank.visible = !!game;
-        bin.bar.visible = !!game && i < game.cargo && game.launch < .5;
+
+    // Render debris as a fixed-size pool. The positions of collectible pieces
+    // come from Rust. Purely visual stone chips follow ballistic trajectories.
+    const facets=new T.IcosahedronGeometry(1,0);
+    const cargo=new T.InstancedMesh(facets,new T.MeshStandardMaterial({color:0xffffff,
+      roughness:.19,metalness:.42,envMapIntensity:1.36}),L.layout[2]);
+    const intake=halo(drone.hull.cargo,0x3cfaff,3.45,0,0);
+    intake.position.z=-.51;
+    const chips=new T.InstancedMesh(asteroid(47,1),crust,264);
+    const trails=new T.InstancedMesh(new T.CylinderGeometry(.017,.028,1,4),
+      new T.MeshBasicMaterial({color:0xffffff,blending:T.AdditiveBlending,transparent:true,
+        opacity:.74,depthWrite:false,toneMapped:false}),L.layout[2]);
+    const tints=colors.map(c=>new T.Color(c).multiplyScalar(2.1));
+    const specks=new T.BufferGeometry(),capacity=1290;
+    const dots=new T.BufferAttribute(new Float32Array(capacity*3),3);
+    const hues=new T.BufferAttribute(new Float32Array(capacity*3),3);
+    specks.setAttribute('position',dots);specks.setAttribute('color',hues);
+    const sparks=new T.Points(specks,new T.PointsMaterial({size:.122,vertexColors:true,transparent:true,
+      blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const glints=new T.BufferGeometry();
+    const flecks=new T.BufferAttribute(new Float32Array(L.layout[2]*3),3);
+    const tones=new T.BufferAttribute(new Float32Array(L.layout[2]*3),3);
+    glints.setAttribute('position',flecks);glints.setAttribute('color',tones);
+    const gleam=new T.Points(glints,new T.PointsMaterial({size:2.58,vertexColors:true,transparent:true,map:L.glow(),
+      blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const waves=Array.from({length:L.layout[3]},()=>{
+      const ring=mesh(scene,new T.TorusGeometry(1,.011,4,54),new T.MeshBasicMaterial({transparent:true,
+        blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}),0,0,0);
+      const flash=halo(scene,0xffffff,1,0,1);
+      return {ring,flash};
+    });
+    for(const m of [cargo,chips,trails,sparks,gleam]){m.frustumCulled=false;scene.add(m);}
+    let pieces=0,dust=0,streaks=0,chunks=0;
+    function fragment(x,y,z,kind,i,time,attracted,scale=1){
+      const color=tints[kind];
+      obj.position.set(x,y,z);
+      const radius=scale===1 ? 1.54+.09*sin(time*6+i) : scale;
+      obj.scale.set(.24*radius,.42*radius,.225*radius);
+      obj.rotation.set(time*1.7+i,i+time*2.8,i*.4+time*2);
+      obj.updateMatrix();
+      cargo.setMatrixAt(pieces,obj.matrix);cargo.setColorAt(pieces,color);
+      flecks.setXYZ(pieces,x,y,z);
+      tones.setXYZ(pieces,color.r,color.g,color.b);
+      pieces++;
+      if(attracted) {
+        delta.set(x,y-(scale<1?2.56:0),z);
+        const trail=min(scale<1?.35:4.6,delta.length()*.24);
+        delta.normalize();obj.position.addScaledVector(delta,trail*.5);
+        obj.quaternion.setFromUnitVectors(up,delta);
+        const width=scale===1?2.35:scale;
+        obj.scale.set(width,trail,width);obj.updateMatrix();
+        trails.setMatrixAt(streaks,obj.matrix);trails.setColorAt(streaks++,color);
       }
-      for (let i = 0; i < ores.length; i++) {
-        const o = ores[i];
-        const site = game?.sites[i];
-        o.root.visible = !!game || (!!tour && i === 0);
-        if (!o.root.visible) continue;
-        const x = game ? site.x - game.x : tour[2], z = game ? site.z - game.z : tour[3];
-        const y = game ? L.api.sample_height(site.x, site.z) * game.grade : L.api.sample_height(x, z + tour[0]);
-        const fraction = game ? site.fraction : tour[4];
-        o.root.position.set(x, y, z);
-        const scale = game ? 1 : .82 * clamp((2.51 - Math.abs(z - .38)) / 1.45);
-        o.root.visible = scale > 0;
-        o.root.scale.setScalar(scale);
-        o.vein.visible = fraction < 1;
-        o.vein.scale.set(1 - .44 * fraction, 1 - .71 * fraction, 1 - .44 * fraction);
-        o.ring.visible = !!game && target === i;
-        o.ring.scale.setScalar(1 + .056 * sin(time * 4));
-        if (game && fraction === 1) o.root.scale.y = .18;
-      }
-      if (game) {
-        const dock = game.sites[3];
-        base.position.set(dock.x - game.x, L.api.sample_height(dock.x, dock.z) * game.grade, dock.z - game.z);
-        rocket.position.y = flying ? (game.launch - .5) ** 2 * 5.5 : 0;
-        exhaust.visible = flying;
-        exhaust.scale.y = .93 + .09 * sin(time * 49);
-      }
-      if (jet.visible) beam(ores[target], time);
-      else emitter.rotation.set(0, 0, 0);
     }
-    return { draw };
+    function burst(index,x,y,z,age,kind,r){
+      const big=r>.5, size=big?r:.48;
+      const color=tints[kind], pulse=waves[index];
+      const momentum=1+age*(big?2.24:8.7);
+      const fade=clamp(1-age*(big?.875:3.35));
+      if(fade<=0)return;
+      const light=pulse.flash, ring=pulse.ring;
+      light.visible=age<.31;
+      light.position.set(x,y,z);
+      light.scale.setScalar(size*7*momentum);
+      light.material.color.copy(color);
+      light.material.opacity=clamp(1-age*3.5);
+      ring.visible=big && age<.59;
+      ring.position.set(x,y,z);
+      ring.scale.setScalar(size*(.6+age*4));
+      ring.material.color.copy(color);
+      ring.material.opacity=clamp(.83-age*1.59);
+      for(let i=0;i<(big?98:27);i++){
+        const a=i*2.4+index*.74;
+        const v=sin(i*132.45+index*2.1);
+        const s=size*(.24+age*(big?2.84:9.46))*(.37+.73*Math.abs(sin(i*34.1)));
+        const sx=x+cos(a)*s, sy=y+sin(a)*s, sz=z+v*s;
+        dots.setXYZ(dust,sx,sy,sz);
+        hues.setXYZ(dust++,color.r*fade,color.g*fade,color.b*fade);
+        if(big && i<21){
+          obj.position.set(sx,sy,sz);
+          obj.rotation.set(a+age*5,v+age*7,age*4);
+          obj.scale.setScalar(size*(.15+.12*v)*Math.sqrt(fade));obj.updateMatrix();
+          chips.setMatrixAt(chunks++,obj.matrix);
+        }
+      }
+    }
+    function rock(i,x,y,z,r,kind,spin,damage,flash){
+      const {part,glow}=rocks[i];
+      part.visible=glow.visible=true;
+      part.position.set(x,y,z);part.scale.setScalar(r);
+      part.rotation.set(spin+.82*i,spin*1.41+i,spin*.37);
+      part.material.emissive.setHex(colors[kind]);
+      part.material.emissiveIntensity=1.72+damage*4.6+flash*6;
+      part.material.color.setHex(0xb4bacc).lerp(tints[kind],flash*.44);
+      glow.position.copy(part.position);
+      glow.material.color.setHex(colors[kind]);
+      glow.scale.setScalar(r*3.85);
+      glow.material.opacity=.26+damage*.19+flash*.25;
+    }
+    function draw(game,tour,time){
+      pieces=dust=streaks=chunks=0;
+      for(const r of rocks)r.glow.visible=r.part.visible=false;
+      for(const p of waves)p.flash.visible=p.ring.visible=false;
+      distant.rotation.y=game?0:.081*sin(time*tau/L.length);
+      intake.visible=!!game && (game.tractor || game.picked>0);
+      gleam.material.size=game?3.89:2.58;
+      if(game){
+        intake.material.opacity=(game.tractor?.29+.09*sin(time*12):0)+.92*game.picked;
+        const data=game.row;
+        let n=L.layout[0];
+        for(let i=0;i<rocks.length;i++,n+=10){
+          if(!data[n+4])continue;
+          // Keep the chase camera clear when a boulder passes behind the drone.
+          const depth=data[n]*sin(game.heading)-data[n+2]*cos(game.heading);
+          if(depth<=-4)continue;
+          rock(i,data[n],data[n+1],data[n+2],data[n+3]*clamp(1+depth/4),data[n+6],
+            data[n+9]+time*(.087+.031*(i%5)),1-data[n+4]/data[n+5],data[n+7]/.145);
+        }
+        for(let i=0;i<L.layout[2];i++,n+=6){
+          if(data[n+3]<=0)continue;
+          fragment(data[n],data[n+1],data[n+2],data[n+4],i,time,data[n+5]);
+        }
+        for(let i=0;i<waves.length;i++,n+=6){
+          if(data[n+3]>0)burst(i,data[n],data[n+1],data[n+2],1.25-data[n+3],data[n+4],data[n+5]);
+        }
+        const active=game.pulse>.019;
+        aim.fromArray(data,active?28:24);
+        fire(aim,active,2.68);
+      } else if(tour){
+        const [,t,x,z,kind,age]=tour;
+        const y=2.158+.16*sin(t*.98);
+        const radius=.865;
+        if(t<2.56)rock(0,x,y,z,radius,kind,1.11+time*tau/24,clamp(t/2.56),clamp(1-age*5.7));
+        aim.set(x+.81,y+.01,z+.048);
+        fire(aim,age<.155,1);
+        if(t<2.56 && age<.32)burst(0,aim.x,aim.y,aim.z,age,kind,.32);
+        const life=t-2.56;
+        if(life>=0 && life<1.25)burst(1,x,y,z,life,kind,radius);
+        if(life>=0)for(let i=0;i<11;i++){
+          const delay=.43+i*.103;
+          const u=clamp((life-delay)/1.45), ease=u*u*(3-2*u);
+          if(u===1)continue;
+          const d=.47+min(life,delay)*.94;
+          fragment((x+d*sin(i*4.53))*(1-ease), (y+d*.78*cos(i*2.79))*(1-ease)+2.17*ease,
+            (z+d*cos(i*.61))*(1-ease)+.28*ease,kind,i,time,u>0,.45*(1-u*.63));
+        }
+      }else {beam.visible=false;emitter.rotation.set(0,0,0);}
+      for(const [batch,count] of [[cargo,pieces],[chips,chunks],[trails,streaks]]){
+        batch.visible=!!count;batch.count=count;
+        if(count){batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}
+      }
+      specks.setDrawRange(0,dust);glints.setDrawRange(0,pieces);
+      dots.needsUpdate=hues.needsUpdate=!!dust;
+      flecks.needsUpdate=tones.needsUpdate=!!pieces;
+    }
+    return {draw};
   }
-  L.miningField = miningField;
-})(window.Lunar, window.Cell3D);
+  L.miningField=miningField;
+})(window.Lunar,window.Cell3D);
