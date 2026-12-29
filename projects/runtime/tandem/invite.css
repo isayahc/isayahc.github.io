@@ -1,0 +1,121 @@
+#invitePanel {
+  width: 442px;
+  text-align: center;
+  overscroll-behavior: contain;
+}
+#invitePanel .title {
+  text-align: left;
+  align-items: flex-start;
+}
+#inviteEyebrow {
+  color: var(--blue);
+  margin: 2px 0 4px;
+  font-size: 12px;
+}
+#inviteExplain {
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  margin: 14px 0 18px;
+}
+#inviteZoom {
+  background: white;
+  display: block;
+  overflow: hidden;
+  border-radius: 9px;
+  margin: auto;
+  cursor: zoom-in;
+}
+#inviteZoom:hover:enabled {
+  filter: none;
+}
+#inviteQR {
+  display: block;
+  width: min(310px, calc(93vw - 56px), max(222px, 40dvh));
+  height: auto;
+  image-rendering: pixelated;
+}
+#inviteCountdown {
+  font-size: 12px;
+  color: #9df0c3;
+  margin: 13px 0 0;
+  letter-spacing: 0.06em;
+}
+#inviteLink {
+  font: 14px var(--mono);
+  width: 100%;
+  color: var(--text);
+  background: #111a31;
+  border: 1px solid #536082;
+  border-radius: 5px;
+  padding: 8px;
+  user-select: text;
+}
+#inviteStatus:not(:empty) {
+  font-size: 15px;
+  background: #1b223b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #ffcd9c;
+  margin-bottom: 13px;
+}
+#inviteOptions {
+  margin: 12px auto 0;
+  padding: 13px 0 1px;
+  border-top: 1px solid #303a52;
+  width: 100%;
+  border-radius: 0;
+  font-size: 14px;
+}
+#inviteOptions:hover {
+  text-decoration: underline;
+}
+#invitePanel .qr-tools {
+  margin: 6px 0 8px;
+}
+#invitePanel .qr-tools button {
+  min-height: 38px;
+}
+@media (max-height: 600px) and (min-width: 650px) {
+  #invitePanel.showpass[open] {
+    width: 660px;
+    max-width: 94vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: center;
+    padding: 18px;
+  }
+  #invitePanel.showpass[open] .title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #invitePanel.showpass[open] #invitePass {
+    display: contents;
+  }
+  #invitePanel.showpass[open] #inviteZoom {
+    grid-column: 1;
+    grid-row: 1/9;
+    align-self: center;
+  }
+  #invitePanel.showpass[open] #inviteQR {
+    width: min(272px, 79dvh);
+  }
+  #invitePanel.showpass[open] #inviteExplain {
+    margin: 9px 0;
+  }
+  #invitePanel.showpass[open] #inviteCountdown {
+    margin-top: 0;
+  }
+  #invitePanel.showpass[open] #inviteOptions {
+    margin: 3px auto;
+  }
+}
+@media (max-width: 420px) {
+  #invitePanel {
+    padding: 18px;
+  }
+  #inviteTitle {
+    font-size: 24px;
+  }
+}
