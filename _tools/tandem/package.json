@@ -1,0 +1,23 @@
+{
+  "name": "tandem-signaling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional self-hosted PeerJS signaling for Tandem",
+  "scripts": {
+    "start": "node server.mjs",
+    "vendor": "node vendor.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "peer": "1.0.2"
+  },
+  "devDependencies": {
+    "fflate": "0.8.2",
+    "jsqr": "1.4.0",
+    "peerjs": "1.5.5",
+    "qrcode-generator": "1.4.4",
+    "terser": "5.40.0"
+  }
+}

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#080e21" />
+    <title>Tandem · Lunar Lander</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="invite.css" />
+  </head>
+  <body>
+    <svg aria-hidden="true" style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="qrIcon" viewBox="0 0 24 24">
+          <path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm10-2h4v4h-4zm8 0v3m-8 5h3m4-2v2h1" />
+        </symbol>
+        <symbol id="scanIcon" viewBox="0 0 24 24">
+          <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20M7 8h10M7 16h7" />
+        </symbol>
+        <symbol id="imageIcon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M4 17l5-5 4 4 3-3 5 5" />
+          <circle cx="15.5" cy="9" r="1.35" />
+        </symbol>
+        <symbol id="saveIcon" viewBox="0 0 24 24"><path d="M12 3v12l-5-5m5 5 5-5M4 16v4h16v-4" /></symbol>
+        <symbol id="copyIcon" viewBox="0 0 24 24">
+          <rect x="8" y="8" width="12" height="13" rx="2" />
+          <path d="M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v1" />
+        </symbol>
+
+        <symbol id="team" viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.3 3.3 0 0 1 0 6.5M18 14a5.5 5 0 0 1 4 5v1" />
+        </symbol>
+        <symbol id="audio" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 8a5.4 5.4 0 0 1 0 8M19 5a9.5 9.5 0 0 1 0 14" />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5" /></symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" /></symbol>
+        <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5" /></symbol>
+        <symbol id="help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.1-1.5 2.1M12 17h.01" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+        <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" /></symbol>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path d="M6 3v18l14-9Z" fill="currentColor" stroke-width="1.5" />
+        </symbol>
+        <symbol id="yes" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11" /></symbol>
+        <symbol id="pop" viewBox="0 0 24 24"><path d="M12 3h9v9M20 4l-9 9m-2-8H4v15h15v-5" /></symbol>
+        <symbol id="fire" viewBox="0 0 16 18">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M7 0h2v3h2v3h2v4h1V8h2v7h-2v2h-3v1H5v-1H2v-2H0V7h2v4h1V8h2V5h2Z"
+          />
+          <path fill="#131831" stroke="none" d="M7 9h2v3h2v4H9v2H7v-2H5v-3h2Z" />
+        </symbol>
+        <symbol id="height" viewBox="0 0 24 24">
+          <path d="M12 4v16m-4-4 4 4 4-4M8 8l4-4 4 4M3 20h2M3 4h2M19 20h2M19 4h2" />
+        </symbol>
+        <symbol id="speed" viewBox="0 0 24 24">
+          <path d="M3 17a10 10 0 1 1 18 0M12 14l5-6" />
+          <circle cx="12" cy="14" r="1.6" />
+        </symbol>
+        <symbol id="angle" viewBox="0 0 24 24"><path d="M3 18h18M3 18 18 5m-6 6a9 9 0 0 1 3 7" /></symbol>
+        <symbol id="tank" viewBox="0 0 24 24">
+          <path d="M4 20V5q0-2 2-2h7q2 0 2 2v15M2 20h15M5 10h9m1 2h1q2 0 2 2v2q0 3 3 2V8l-3-3" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="logo" aria-label="Tandem · Lunar lander">
+        <svg class="brand" viewBox="0 0 37 30" aria-hidden="true">
+          <path fill="#ff934d" d="M0 21h5v-6h4V9h4V3h5v6h4v6h4v6H15v-6h-4v6H7v6H0Z" />
+          <path fill="#58e1e7" d="M16 27h5v-4h7v-8h-4V9h-3V3h5v6h4v6h4v6h3v6Z" />
+        </svg>
+        <svg id="word" viewBox="0 0 54 9" aria-hidden="true"></svg>
+      </div>
+      <nav aria-label="Landing site">
+        <button class="icon" id="prev" aria-label="Previous mission">
+          <svg style="transform: rotate(180deg)"><use href="#arrow" /></svg>
+        </button>
+        <div id="site"><small id="mission">Mission 01</small><span id="location">Tranquility</span></div>
+        <button class="icon" id="next" aria-label="Next mission">
+          <svg><use href="#arrow" /></svg>
+        </button>
+      </nav>
+      <div class="topButtons">
+        <button class="icon" id="guide" title="How to play" aria-label="How to play">
+          <svg><use href="#help" /></svg>
+        </button>
+        <button class="icon" id="sound" title="Mute sound" aria-label="Mute sound">
+          <svg><use href="#audio" /></svg>
+        </button>
+        <button class="icon" id="full" title="Fullscreen" aria-label="Fullscreen">
+          <svg><use href="#expand" /></svg>
+        </button>
+        <button id="multi">
+          <svg><use href="#team" /></svg><span>Invite pilot</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <canvas id="view" aria-label="Two-engine lander above the illuminated landing pad"></canvas>
+      <div id="readout">
+        <div class="instruments">
+          <div>
+            <small
+              ><svg><use href="#height" /></svg>Altitude</small
+            ><strong id="alt">17.0</strong> <span>m</span>
+          </div>
+          <div>
+            <small
+              ><svg><use href="#speed" /></svg><b id="direction">Descent</b></small
+            ><strong id="vel">1.0</strong> <span>m/s</span>
+          </div>
+        </div>
+        <div class="timer">
+          <svg id="digits" viewBox="0 0 36 9" role="img" aria-label="10 seconds"></svg><i id="timeStrip"></i>
+        </div>
+        <div class="instruments last">
+          <div>
+            <small
+              ><svg><use href="#angle" /></svg>Tilt</small
+            ><strong id="tilt">0</strong><span>°</span>
+          </div>
+          <div>
+            <small
+              ><svg><use href="#tank" /></svg>Fuel</small
+            ><strong id="fuel">100</strong><span>%</span>
+          </div>
+        </div>
+      </div>
+      <div id="banner" hidden>
+        <div class="kicker" id="status"></div>
+        <div id="result"></div>
+        <div id="detail"></div>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <div id="network" hidden></div>
+    </main>
+    <footer>
+      <div id="controls">
+        <button id="left" class="engine" aria-label="Left thruster, hold A">
+          <kbd>A</kbd>
+          <div><small id="pilot1">Pilot 1</small><b>Left thruster</b></div>
+          <svg><use href="#fire" /></svg>
+        </button>
+        <button id="go">
+          <svg><use href="#play" /></svg><span>Start descent</span><kbd>↵</kbd>
+        </button>
+        <button id="right" class="engine" aria-label="Right thruster, hold D">
+          <kbd>D</kbd>
+          <div><small id="pilot2">Pilot 2</small><b>Right thruster</b></div>
+          <svg><use href="#fire" /></svg>
+        </button>
+      </div>
+      <div id="tip" aria-live="polite">Land in 10 seconds. Fire both thrusters to slow down.</div>
+    </footer>
+
+    <dialog id="info">
+      <div class="title">
+        <h2>Flight manual</h2>
+        <button class="icon close" aria-label="Close">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <p>
+        Get both feet onto the striped pad in <b>10 seconds</b>. The two engines share five seconds of full thrust.
+      </p>
+      <div class="guidebox">
+        <p>
+          <b class="orange">A</b> fires the left engine and tips the ship right. <b class="blue">D</b> tips it left.
+          Hold both to brake, release to fall. The ship levels itself when the forces balance.
+        </p>
+        <p>
+          Use the on-screen buttons, or press <b>Enter</b> to start and <b>R</b> to retry. Two people can share a
+          keyboard.
+        </p>
+      </div>
+      <h3>At touchdown</h3>
+      <div class="limits">
+        <div>Descent<b>≤ 3 m/s</b></div>
+        <div>Drift<b>≤ 1.5 m/s</b></div>
+        <div>Tilt<b>≤ 10°</b></div>
+      </div>
+      <p id="lesson"></p>
+      <p class="fine">
+        This arcade model checks the first foot contact using lunar gravity and assisted pitch. It skips post-impact
+        settling.
+      </p>
+      <button class="primary close">Got it</button>
+    </dialog>
+
+    <dialog id="pair" aria-labelledby="pairTitle">
+      <div class="title">
+        <button class="icon" id="back" aria-label="Back to multiplayer" hidden>
+          <svg style="transform: rotate(180deg)"><use href="#arrow" /></svg>
+        </button>
+        <h2 id="pairTitle">Multiplayer</h2>
+        <button class="icon close" aria-label="Close">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div id="lobby">
+        <div id="pickMode">
+          <p>
+            One ship, two pilots. The host flies the <b class="orange">left engine</b>. The second pilot flies the
+            <b class="blue">right</b>.
+          </p>
+          <button class="primary" id="popout">
+            <svg><use href="#pop" /></svg>Open second window
+          </button>
+          <p class="fine middle">Try both stations on this computer.</p>
+          <div class="rule">Manual pairing</div>
+          <p>
+            For manual pairing, open Tandem on both devices. Use the in-game scanner to exchange an invite and a
+            reply, or copy the text.
+          </p>
+          <div class="twocol">
+            <button id="hostMode">
+              <svg><use href="#qrIcon" /></svg>Host flight</button
+            ><button id="joinMode">
+              <svg><use href="#scanIcon" /></svg>Join flight
+            </button>
+          </div>
+        </div>
+        <div id="exchange" hidden>
+          <div id="setup">
+            <p id="intro"></p>
+            <label class="check"><input type="checkbox" id="stun" />Try across networks with Google STUN</label>
+            <p class="fine">
+              Leave this off on the same Wi-Fi. Codes may include IP addresses. Share only with a trusted pilot.
+            </p>
+            <button id="makeOffer" class="primary">
+              <svg><use href="#qrIcon" /></svg>Create invite
+            </button>
+          </div>
+          <div id="sendBlock" hidden>
+            <p id="sendLabel" class="middle"></p>
+            <button id="zoomCode" aria-label="Enlarge QR code" title="Enlarge QR code">
+              <canvas id="qrDisplay" role="img" aria-label="Tandem pairing code"></canvas>
+            </button>
+            <div class="qr-tools">
+              <button id="saveCode">
+                <svg><use href="#saveIcon" /></svg>Save QR
+              </button>
+              <button id="copy">
+                <svg><use href="#copyIcon" /></svg><span>Copy invite</span>
+              </button>
+            </div>
+            <textarea
+              id="outgoing"
+              rows="2"
+              readonly
+              spellcheck="false"
+              aria-label="Outgoing connection text"
+              hidden
+            ></textarea>
+          </div>
+          <div id="receiveBlock" hidden>
+            <div class="qr-actions">
+              <button id="scan" class="primary">
+                <svg><use href="#scanIcon" /></svg><span>Scan invite</span>
+              </button>
+              <button id="loadQR" class="ghost" title="Load a saved QR code">
+                <svg><use href="#imageIcon" /></svg>Use image
+              </button>
+            </div>
+            <input
+              type="file"
+              hidden
+              id="qrFile"
+              accept="image/png,image/jpeg,image/webp,image/bmp,image/heic,image/heif"
+            />
+            <details id="manual">
+              <summary id="receiveLabel">Paste invite instead</summary>
+              <textarea
+                id="incoming"
+                maxlength="32768"
+                rows="3"
+                aria-label="Paste connection text"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              ></textarea>
+              <button id="makeAnswer" class="ghost">Create reply</button>
+              <button id="accept" class="ghost">Connect</button>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div id="reader" hidden>
+        <p class="middle" id="scanHelp">Keep the whole QR code in frame.</p>
+        <div class="lens"><video id="camera" playsinline muted autoplay></video><i></i></div>
+        <div class="twocol">
+          <button id="stopScan">Cancel</button><button id="flipCamera">Switch camera</button>
+        </div>
+        <p class="fine middle">Scans stay on this device. The camera stops after a successful scan.</p>
+      </div>
+      <div id="paired" hidden>
+        <div class="pill" id="linkType"></div>
+        <p id="roleDetail"></p>
+        <p id="linkDetail"></p>
+        <button id="leave" class="ghost">Disconnect</button>
+      </div>
+      <div id="message" role="status"></div>
+    </dialog>
+    <dialog id="qrBig" aria-label="Enlarged pairing code">
+      <button aria-label="Return to pairing"><canvas id="bigCanvas"></canvas>Tap to return</button>
+    </dialog>
+
+    <dialog id="invitePanel" aria-labelledby="inviteTitle" aria-describedby="inviteExplain">
+      <div class="title">
+        <div>
+          <small id="inviteEyebrow">Multiplayer · Pilot 1</small>
+          <h2 id="inviteTitle">Invite a pilot</h2>
+        </div>
+        <button class="icon" id="inviteCancel" aria-label="Close invitation">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <p id="inviteExplain"></p>
+      <div id="invitePass" hidden>
+        <button id="inviteZoom" aria-label="Enlarge invite" title="Enlarge QR code">
+          <canvas id="inviteQR" aria-label="Scan to join this flight"></canvas>
+        </button>
+        <div id="inviteCountdown" class="kicker" aria-live="off"></div>
+        <div class="qr-tools">
+          <button id="inviteCopy">
+            <svg><use href="#copyIcon" /></svg><span>Copy link</span>
+          </button>
+          <button id="inviteRetry">
+            <svg><use href="#again" /></svg>New code
+          </button>
+        </div>
+        <input id="inviteLink" readonly hidden aria-label="One-time link" />
+      </div>
+      <div id="inviteStatus" role="status"></div>
+      <button id="tryAgain" class="primary" hidden>Try again</button>
+      <button id="inviteOptions" class="link">Other ways to play</button>
+    </dialog>
+    <script defer src="vendor/qr.min.js"></script>
+    <script defer src="peer.js"></script>
+    <script defer src="flight.js"></script>
+    <script defer src="scene.js"></script>
+    <script defer src="game.js"></script>
+    <script defer src="qr.js"></script>
+    <script defer src="signaling-config.js"></script>
+    <script defer src="invite.js"></script>
+  </body>
+</html>
