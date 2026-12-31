@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ATMOS-01 · Dual-sensor air monitor · Mapped Assembly</title>
+  <meta name="description" content="Run a dual-sensor air monitor through a MuJoCo assembly cell in your browser. Inspect the electrical paths, vents and thermal bias, then download the STEP files and BOMs.">
+  <meta property="og:title" content="ATMOS-01 · Dual-sensor air monitor">
+  <meta property="og:description" content="Take two SHT40 sensors from assembly through inspection in FormaRust. Includes a standalone demo, STEP files and bills of materials.">
+  <meta property="og:url" content="https://isayahc.github.io/projects/atmos-01.html">
+  <meta property="og:image" content="https://isayahc.github.io/projects/atmos-01.webp">
+  <meta property="og:image:alt" content="Exploded view of the ATMOS-01 enclosure, two sensor boards and vented lid.">
+  <link rel="stylesheet" href="../project.css">
+  <style>
+    .project-bar .offline { min-height: 40px; }
+    @media (max-width: 540px) {
+      .project-bar .offline { width: 36px; justify-content: center; }
+      .project-bar .offline span { display: none; }
+    }
+    @media (max-width: 375px) {
+      .project-bar .brand span { display: none; }
+      .project-bar .offline { width: auto; padding: 0 6px; }
+      .project-bar .offline span { display: inline; font-size: 13px; }
+    }
+  </style>
+  <script defer src="../project.js"></script>
+</head>
+<body class="game-page">
+  <div class="project-bar" role="navigation" aria-label="Portfolio">
+    <a class="offline" href="runtime/atmos-01/ATMOS-01-R4.html" download="ATMOS-01-R4.html" aria-label="Download standalone HTML (8.5 MB)" title="Download standalone HTML (8.5 MB)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <span>Download HTML</span>
+    </a>
+    <a class="return" href="../index.html#projects">← Back to library</a>
+  </div>
+  <iframe data-game title="ATMOS-01 assembly and inspection" src="runtime/atmos-01/ATMOS-01-R4.html" allow="fullscreen" allowfullscreen></iframe>
+</body>
+</html>
