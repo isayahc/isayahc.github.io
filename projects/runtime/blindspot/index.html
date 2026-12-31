@@ -1681,6 +1681,11 @@ function scene3d(canvas,solids){
      camera.position.set(e.x-Math.sin(a)*dist,ui.zoom*(4.35+ui.pitch*2.9),e.z+Math.cos(a)*dist);
      camera.lookAt(e.x+1.88*Math.sin(h),.46,e.z-1.88*Math.cos(h));camera.fov=aspect<.82?54:49;
    }
+   // Keep the depth buffer precise enough to separate millimetre-scale
+   // label layers and carton bands in the warehouse overview.
+   const overview=busy&&ui.cam===3;
+   camera.near=top?camera.position.y*.30:overview?clamp(camera.position.y-7,.5,8):onBoard?.055:.18;
+   camera.far=top?Math.max(95,camera.position.y+10):95;
    camera.updateProjectionMatrix();
    if(busy)for(const tag of tags){
       const sc=camera.position.distanceTo(tag.position)*Math.tan(camera.fov*pi/360)*2*clamp(22/canvas.clientHeight,.025,.043);
